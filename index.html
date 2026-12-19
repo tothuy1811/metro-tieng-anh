@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#131b33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Metro Anh">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Metro tiếng Anh</title>
+<meta name="claude:search" content="Ứng dụng học tiếng Anh theo lộ trình CEFR từ A1 đến C1, luyện đủ bốn kỹ năng nghe, nói, đọc, viết. Người học làm các bài tập tương tác ngắn: nghe chép chính tả, đọc to bằng micro, ghép cặp từ vựng, xếp câu, viết có AI chấm, trò chuyện nhập vai với AI, ôn từ bằng thẻ lặp lại ngắt quãng. Giao diện kiểu bản đồ tàu điện với bốn tuyến màu, có điểm XP, chuỗi ngày học và combo. English learning app, language course, Duolingo-style practice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a metro map. Four skills are four coloured lines; CEFR levels are interchange stations. */
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --ink:#131b33; --muted:#59627e; --rule:#d3d9e6;
+  --l:#0b78c9; --s:#d4307a; --r:#6a45d6; --w:#b96f00;
+  --ok:#17864b; --bad:#c93030; --okbg:#e2f5ea; --badbg:#fbe6e6;
+  --display:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1322; --panel:#182036; --ink:#eef1f8; --muted:#9ba4be; --rule:#2c3654;
+    --l:#4aa8ee; --s:#f0639f; --r:#a085f6; --w:#e9a63a;
+    --ok:#3fc27d; --bad:#f27272; --okbg:#133324; --badbg:#3a1a1e;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1322; --panel:#182036; --ink:#eef1f8; --muted:#9ba4be; --rule:#2c3654;
+  --l:#4aa8ee; --s:#f0639f; --r:#a085f6; --w:#e9a63a;
+  --ok:#3fc27d; --bad:#f27272; --okbg:#133324; --badbg:#3a1a1e;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+
+/* header */
+.top{background:var(--panel);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:10px;padding-bottom:0}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.mark{display:grid;gap:2px;width:22px}
+.mark i{height:4px;border-radius:2px;display:block}
+.stats{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;align-items:center}
+.stats b{color:var(--ink);font-size:15px}
+.chip{border:2px solid var(--ink);border-radius:999px;padding:1px 9px;font-weight:700;color:var(--ink);font-size:13px}
+nav{display:flex;gap:4px;width:100%;overflow-x:auto}
+nav a{padding:9px 12px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a[aria-current="page"]{color:var(--ink);border-color:var(--ink)}
+
+main{padding:22px 0 60px;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:6px 11px;font-size:14px;border-width:1.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+
+/* hero line map */
+.hero{display:grid;gap:18px}
+.hero h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+.linemap{position:relative;padding:16px 0 4px}
+.tracks{position:absolute;left:0;right:0;top:20px;display:grid;gap:2px}
+.tracks i{height:4px;display:block;border-radius:2px}
+.stops{position:relative;display:flex;justify-content:space-between}
+.stop{display:grid;justify-items:center;gap:6px;background:none;border:0;padding:0;font-weight:700;font-size:13px;color:var(--muted)}
+.stop span{width:20px;height:30px;border-radius:10px;background:var(--panel);border:3px solid var(--ink);display:block;transition:transform .3s}
+.stop.past span{background:var(--ink)}
+.stop.here{color:var(--ink)}
+.stop.here span{transform:scale(1.25);box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 14%,transparent)}
+.goal{display:grid;gap:6px}
+.bar{height:10px;border-radius:5px;background:var(--rule);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ok);border-radius:5px;transition:width .4s}
+
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.line{border-left:6px solid var(--c);display:grid;gap:8px;align-content:start}
+.line h3{font-size:22px;font-weight:800;color:var(--c)}
+.line .xp{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.remind.due{border-left:6px solid var(--w)}
+.week{display:flex;gap:8px;align-items:flex-end;height:96px}
+.week div{flex:1;display:grid;gap:4px;justify-items:center;align-content:end;height:100%;font-size:12px;color:var(--muted)}
+.week i{width:100%;max-width:34px;background:var(--rule);border-radius:4px 4px 0 0;min-height:4px;display:block}
+.week .on i{background:var(--ok)}
+.week .today{color:var(--ink);font-weight:700}
+
+/* roadmap */
+.road{display:grid;gap:0;position:relative;padding-left:58px}
+.road .rails{position:absolute;left:14px;top:0;bottom:0;display:flex;gap:2px}
+.road .rails i{width:4px;border-radius:2px;display:block}
+.station{position:relative;padding:0 0 22px}
+.station::before{content:"";position:absolute;left:-52px;top:16px;width:38px;height:18px;border-radius:9px;background:var(--panel);border:3px solid var(--ink)}
+.station.cur::before{background:var(--ink)}
+.station h2{font-size:26px;font-weight:800}
+.station .hrs{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cando{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 16px;margin:12px 0;padding:0;list-style:none;font-size:14px}
+.cando li{border-left:4px solid var(--c);padding-left:8px}
+.cando b{color:var(--c)}
+.units{display:grid;gap:8px}
+.unit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.unit .t{flex:1;min-width:150px}
+.unit .t b{display:block}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--okbg);color:var(--ok)}
+.plan{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
+.plan summary{cursor:pointer;font-weight:700}
+.phases,.dayplan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.phases{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.phases>li{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start;font-size:14px}
+.phases b{font-family:var(--display);font-size:17px}
+.phases i{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ext{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}
+.ext a{color:var(--l);font-weight:600}
+.ext small{color:var(--muted)}
+.dayplan{margin:0}
+.dayplan li{display:flex;gap:12px;align-items:baseline;border-left:4px solid var(--ok);padding-left:10px}
+.dayplan b{flex:none;width:68px;font-variant-numeric:tabular-nums}
+.checks{display:grid;gap:6px;margin-top:8px;font-size:14px}
+.checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.checks input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.checks input:checked+span{color:var(--muted);text-decoration:line-through}
+.src{font-size:13px;color:var(--muted)}
+.src a{color:var(--l)}
+
+/* vocab */
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.word{border:1px solid var(--rule);border-radius:10px;padding:8px 10px;display:grid;gap:2px;font-size:14px;text-align:left;background:var(--panel)}
+.dots{display:flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--rule);display:block}
+.dots i.f{background:var(--r)}
+
+/* AI */
+.scen{display:flex;gap:8px;flex-wrap:wrap}
+.chat{display:grid;gap:10px;max-height:420px;overflow-y:auto;padding:4px 2px}
+.msg{max-width:85%;padding:9px 13px;border-radius:14px;background:var(--bg);justify-self:start}
+.msg.me{justify-self:end;background:var(--ink);color:var(--bg)}
+.msg .fix{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule);font-size:13px;color:var(--muted)}
+.inp{display:flex;gap:8px;align-items:stretch}
+.inp input,.field{flex:1;min-width:0;border:2px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--panel)}
+textarea.field{width:100%;min-height:110px;resize:vertical;display:block}
+.field:focus{border-color:var(--ink);outline:none}
+
+/* player */
+#player{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#player[hidden]{display:none}
+.ptop{display:flex;gap:12px;align-items:center;padding:12px 16px;max-width:760px;width:100%;margin:0 auto}
+.ptop .bar{flex:1;height:12px}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);padding:4px 8px}
+.combo{font-weight:800;font-family:var(--display);min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+#stage{flex:1;overflow-y:auto;padding:8px 16px 24px;max-width:760px;width:100%;margin:0 auto;display:grid;gap:16px;align-content:start}
+.tag{font-size:13px;font-weight:700;color:var(--c);display:flex;gap:8px;align-items:center}
+.tag::before{content:"";width:22px;height:5px;border-radius:3px;background:var(--c)}
+.q{font-family:var(--display);font-size:clamp(21px,4.4vw,28px);font-weight:600;line-height:1.25}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);border:2px solid var(--rule);border-radius:12px;padding:12px 14px}
+.opt b{width:26px;height:26px;flex:none;border-radius:7px;border:1.5px solid var(--rule);display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.audio{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--l);color:#fff;display:grid;place-items:center}
+.play svg,.mic svg{width:28px;height:28px}
+.script{background:var(--panel);border:1px dashed var(--rule);border-radius:10px;padding:10px 12px;font-size:15px;white-space:pre-line}
+.passage{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;max-width:65ch}
+.passage h3{font-size:19px;margin-bottom:6px}
+.passage .wd{cursor:pointer;border-radius:3px}
+.passage .wd:hover{background:color-mix(in srgb,var(--r) 22%,transparent)}
+.look{font-size:14px;min-height:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;color:var(--muted)}
+.tiles{display:flex;gap:8px;flex-wrap:wrap;min-height:48px}
+.tiles.ans{border-bottom:2px solid var(--rule);padding-bottom:10px}
+.tile{background:var(--panel);border:2px solid var(--rule);border-bottom-width:4px;border-radius:10px;padding:7px 12px;font-weight:600}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pairs div{display:grid;gap:10px;align-content:start}
+.pair{background:var(--panel);border:2px solid var(--rule);border-radius:12px;padding:11px 10px;font-weight:600;min-height:50px}
+.pair.sel{border-color:var(--ink)}
+.pair.done{border-color:var(--ok);background:var(--okbg);opacity:.6}
+.pair.miss{border-color:var(--bad);background:var(--badbg)}
+.say{font-family:var(--display);font-size:clamp(22px,4.6vw,30px);font-weight:600;line-height:1.3}
+.say span{transition:color .2s}
+.say .hit{color:var(--ok)}
+.say .miss{color:var(--bad);text-decoration:underline wavy}
+.mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--s);color:#fff;display:grid;place-items:center}
+.mic.on{animation:pulse 1.1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--s) 25%,transparent)}}
+.heard{min-height:24px;color:var(--muted);font-style:italic}
+.flash{background:var(--panel);border:2px solid var(--rule);border-radius:16px;padding:28px 20px;text-align:center;display:grid;gap:10px;justify-items:center}
+.flash .en{font-family:var(--display);font-size:34px;font-weight:800}
+#fb{border-top:2px solid var(--rule);background:var(--panel);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#fb[hidden]{display:none}
+#fb .in{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+#fb .tx{flex:1;min-width:200px;display:grid;gap:4px;font-size:15px}
+#fb h3{font-size:20px}
+#fb.ok{background:var(--okbg);border-color:var(--ok)} #fb.ok h3{color:var(--ok)}
+#fb.bad{background:var(--badbg);border-color:var(--bad)} #fb.bad h3{color:var(--bad)}
+#fb ul{margin:4px 0 0;padding-left:18px}
+.end{text-align:center;display:grid;gap:16px;justify-items:center;padding-top:24px}
+.end h2{font-size:38px;font-weight:800}
+.big{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
+.big div{display:grid}
+.big b{font-family:var(--display);font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:480px){.stats{gap:10px}.brand{font-size:18px}.pairs{gap:8px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true"><i style="background:var(--l)"></i><i style="background:var(--s)"></i><i style="background:var(--r)"></i><i style="background:var(--w)"></i></span>Metro tiếng Anh</div>
+    <div class="stats" id="stats"></div>
+    <nav id="nav">
+      <a href="#hom-nay">Hôm nay</a>
+      <a href="#lo-trinh">Lộ trình</a>
+      <a href="#so-tu">Sổ từ</a>
+      <a href="#ban-ai">Bạn tập AI</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap"><main id="view"></main></div>
+
+<div id="player" hidden>
+  <div class="ptop">
+    <button class="x" id="quit" aria-label="Thoát bài">✕</button>
+    <div class="bar"><i id="pbar" style="width:0"></i></div>
+    <div class="combo" id="combo"></div>
+  </div>
+  <div id="stage"></div>
+  <div id="fb" hidden><div class="in"><div class="tx" id="fbtx"></div><button class="btn" id="next">Tiếp tục</button></div></div>
+</div>
+
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dstr(new Date());
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dstr(d)};
+const ICON={
+  spk:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5zm-2-8v2.1a7 7 0 0 1 0 11.8V20a9 9 0 0 0 0-16z"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.100A7 7 0 0 0 19 12h-2z"/></svg>'
+};
+const AI=!!(window.claude&&window.claude.use);
+const SK={l:'Nghe',s:'Nói',r:'Đọc',w:'Viết'};
+const SKDESC={l:'Nghe chọn nghĩa, chép chính tả, hội thoại',s:'Đọc to bằng micro, trả lời thành tiếng',r:'Ghép từ vựng, đọc hiểu đoạn văn',w:'Xếp câu, ngữ pháp, dịch và viết tự do'};
+const LV=['A1','A2','B1','B2','C1'];
+
+/* ============ roadmap data (CEFR; hours = Cambridge guided learning hours, cumulative from zero) ============ */
+const LEVELS={
+ A1:{name:'Khởi đầu',hours:'90–100',focus:'Phát âm, 500 từ thông dụng nhất, thì hiện tại đơn.',
+  can:{l:'Hiểu câu ngắn, nói chậm về bản thân và gia đình',s:'Giới thiệu bản thân, hỏi đáp câu đơn giản',r:'Đọc biển báo, tin nhắn, câu ngắn',w:'Viết câu đơn, điền thông tin cá nhân'}},
+ A2:{name:'Sơ cấp',hours:'180–200',focus:'Quá khứ đơn, tương lai gần, so sánh. Chép chính tả mỗi ngày.',
+  can:{l:'Nắm ý chính của hội thoại đời thường nói rõ ràng',s:'Mua bán, gọi món, hỏi đường, kể chuyện ngắn',r:'Đọc email ngắn, thực đơn, quảng cáo',w:'Viết tin nhắn, đoạn ngắn về việc đã làm'}},
+ B1:{name:'Trung cấp',hours:'350–400',focus:'Hiện tại hoàn thành, câu điều kiện 1–2. Shadowing mỗi ngày.',
+  can:{l:'Theo được ý chính bài nói về công việc, học tập',s:'Nêu ý kiến, kể trải nghiệm, xử lý tình huống khi đi lại',r:'Đọc bài báo đơn giản, thư từ cá nhân',w:'Viết đoạn văn mạch lạc về chủ đề quen thuộc'}},
+ B2:{name:'Trung cao cấp',hours:'500–600',focus:'Bị động, điều kiện loại 3, từ nối. Viết có phản biện.',
+  can:{l:'Hiểu tin tức, bài giảng, phần lớn phim giọng chuẩn',s:'Trao đổi trôi chảy, bảo vệ quan điểm',r:'Đọc bài phân tích, báo cáo có lập luận',w:'Viết bài luận nêu lý lẽ ủng hộ và phản bác'}},
+ C1:{name:'Cao cấp',hours:'700–800',focus:'Đảo ngữ, sắc thái từ vựng, thành ngữ. Tranh luận và tóm tắt.',
+  can:{l:'Hiểu bài nói dài, ý ngầm, nhiều giọng khác nhau',s:'Diễn đạt linh hoạt, tự nhiên trong học thuật và công việc',r:'Đọc văn bản dài, phức tạp, nhận ra sắc thái',w:'Viết văn bản chặt chẽ về vấn đề phức tạp'}}
+};
+/* Detailed plan: each level = 4 stages [name, topics, grammar, practice]; vocab sizes are rough estimates */
+const CUM={A1:95,A2:190,B1:375,B2:550,C1:750};
+const PLAN={
+ A1:{vocab:'500–700 từ',phases:[
+  ['Âm và chữ','Bảng chữ cái, các âm của tiếng Anh, số đếm 1–100, đánh vần tên','Đại từ I / you / he / she, động từ to be','Nghe và nhắc lại từng âm; đọc to số điện thoại và tên riêng'],
+  ['Bản thân và gia đình','Chào hỏi, nghề nghiệp, quốc gia, người thân','To be phủ định và nghi vấn, tính từ sở hữu, a / an, danh từ số nhiều','Giới thiệu bản thân trong 30 giây; viết 3 câu về gia đình'],
+  ['Sinh hoạt hằng ngày','Giờ giấc, thói quen, đồ ăn, nhà cửa','Hiện tại đơn, trạng từ tần suất, there is / there are, giới từ nơi chốn và thời gian','Chép chính tả câu ngắn; kể một ngày của mình'],
+  ['Xung quanh tôi','Mua sắm, giá cả, thời tiết, sở thích','Can / can\'t, like + V-ing, this / that, hiện tại tiếp diễn','Hội thoại mua hàng; viết tin nhắn ngắn']],
+  check:['Giới thiệu được bản thân trong 30 giây','Hiểu khi người khác nói chậm về tên, tuổi, nghề nghiệp','Đọc được tin nhắn và biển báo đơn giản','Viết được 5 câu đơn về thói quen của mình','Hỏi và trả lời được về giờ và giá tiền']},
+ A2:{vocab:'1.000–1.500 từ',phases:[
+  ['Chuyện đã qua','Cuối tuần, kỳ nghỉ, tuổi thơ','Quá khứ đơn (có quy tắc và bất quy tắc), was / were, ago','Kể lại ngày hôm qua; chép chính tả đoạn 2–3 câu'],
+  ['Ăn uống và mua sắm','Nhà hàng, quần áo, số lượng','Danh từ đếm được và không đếm được, some / any, much / many, would like','Nhập vai gọi món; viết một đánh giá ngắn'],
+  ['Đi lại và kế hoạch','Phương tiện, chỉ đường, du lịch','Be going to, will, hiện tại tiếp diễn chỉ tương lai, giới từ chuyển động','Hỏi và chỉ đường; viết email đặt phòng'],
+  ['So sánh và trải nghiệm','Con người, nơi chốn, sức khỏe','So sánh hơn và nhất, should, have to, hiện tại hoàn thành với ever / never','Mô tả và so sánh hai nơi; nghe hội thoại tốc độ chậm vừa']],
+  check:['Kể được việc mình đã làm cuối tuần trước','Gọi món, mua hàng và hỏi đường được','Hiểu ý chính của một hội thoại ngắn, nói rõ','Viết được email hoặc tin nhắn 5–6 câu','Nói được về kế hoạch sắp tới']},
+ B1:{vocab:'2.000–2.500 từ',phases:[
+  ['Công việc và học tập','Nghề nghiệp, kỹ năng, họp hành','Hiện tại hoàn thành so với quá khứ đơn, for / since, hiện tại hoàn thành tiếp diễn','Mô tả công việc trong 1 phút; viết email công việc'],
+  ['Kể chuyện','Trải nghiệm, sự cố, kỷ niệm','Quá khứ tiếp diễn, quá khứ hoàn thành, used to, từ nối thời gian','Kể một câu chuyện 2 phút; shadowing podcast chậm'],
+  ['Ý kiến và lời khuyên','Sức khỏe, thói quen, công nghệ','Câu điều kiện loại 1 và 2, should / ought to, mệnh đề quan hệ','Nêu ý kiến kèm 2 lý do; viết đoạn 100 từ'],
+  ['Thế giới quanh ta','Du lịch, văn hóa, môi trường','Bị động cơ bản, câu tường thuật, V-ing và to V','Tóm tắt một bài đọc ngắn; xem video có phụ đề tiếng Anh']],
+  check:['Nói được 2 phút về một chủ đề quen thuộc','Hiểu ý chính của podcast hoặc video dành cho người học','Đọc bài báo đơn giản mà không phải tra quá nhiều','Viết được đoạn 100–120 từ có mở, thân, kết','Xử lý được các tình huống khi đi du lịch']},
+ B2:{vocab:'3.500–4.000 từ',phases:[
+  ['Lập luận','Giáo dục, công nghệ, mạng xã hội','Từ nối nhượng bộ (although, despite, whereas), bị động nâng cao','Nêu ưu và nhược điểm; viết đoạn nghị luận 150 từ'],
+  ['Giả định và tiếc nuối','Quyết định, sai lầm, cơ hội','Điều kiện loại 3 và hỗn hợp, wish / if only, should have / could have','Kể về một quyết định bạn sẽ làm khác đi; nghe tin tức tốc độ thường'],
+  ['Xã hội và môi trường','Đô thị, khí hậu, kinh tế','So sánh kép, đảo ngữ cơ bản, mệnh đề quan hệ rút gọn, kết hợp từ (collocation)','Thuyết trình 3 phút; tóm tắt một bài báo'],
+  ['Giao tiếp chuyên nghiệp','Họp, đàm phán, thuyết trình','Tường thuật nâng cao, cụm động từ, cách nói lịch sự và giảm nhẹ','Viết email trang trọng 180–200 từ; tranh luận với AI']],
+  check:['Tranh luận và bảo vệ quan điểm trong 3–4 phút','Xem tin tức, phim giọng chuẩn và hiểu phần lớn','Đọc được bài phân tích dài','Viết bài luận 200–250 từ có ý phản biện','Nói khá trôi chảy, ít phải dừng lại tìm từ']},
+ C1:{vocab:'5.000–8.000 từ',phases:[
+  ['Sắc thái','Tư duy, tâm lý, truyền thông','Đảo ngữ, câu chẻ (What… is… / It is… that…), từ gần nghĩa khác sắc thái','Diễn đạt lại một ý theo 3 cách; viết tóm tắt'],
+  ['Học thuật','Nghiên cứu, số liệu, lập luận','Danh hóa, cách nói dè dặt (tend to, arguably), bị động học thuật','Nghe bài giảng và ghi chú; viết luận 300 từ'],
+  ['Văn hóa và ngôn ngữ','Văn học, nghệ thuật, thành ngữ','Thành ngữ, cụm cố định, thức giả định','Đọc truyện hoặc tiểu luận nguyên bản; thảo luận ý ngầm'],
+  ['Thuyết phục','Lãnh đạo, đàm phán, diễn thuyết','Biện pháp tu từ, liên kết văn bản, đổi giọng trang trọng và thân mật','Thuyết trình 5 phút; phản biện ngay tại chỗ']],
+  check:['Nói tự nhiên, linh hoạt về chủ đề phức tạp','Hiểu bài giảng và phim có nhiều giọng khác nhau','Đọc văn bản dài và nhận ra thái độ của người viết','Viết văn bản chặt chẽ từ 300 từ trở lên','Đổi được cách nói theo ngữ cảnh trang trọng hay thân mật']}
+};
+function dayPlan(m){ const weak=['l','s','r','w'].sort((a,b)=>(st.skill[a]||0)-(st.skill[b]||0))[0], W='Luyện riêng tuyến '+SK[weak]+' (tuyến bạn đang ít điểm nhất)';
+  const p=[[5,'Ôn thẻ đến hạn trong Sổ từ']];
+  if(m<60)p.push([10,'Một chuyến nhanh 8 câu']); else p.push([25,'Học trọn một bài, đủ 4 kỹ năng']);
+  if(m>=30)p.push([10,W],[5+(m>=60?5:0),AI?'Nhập vai nói chuyện với AI':'Luyện thêm tuyến Nói: đọc to, bắt chước giọng mẫu']);
+  if(m>=45)p.push([m>=120?40:m>=60?10:15,'Nghe hoặc đọc thứ bạn thích bằng tiếng Anh, vừa sức: video, bài hát, truyện']);
+  if(m>=90)p.push([15,'Shadowing: nghe mẫu rồi đọc đuổi theo'],[15,AI?'Viết nhật ký 5–8 câu và nhờ AI chấm':'Viết nhật ký 5–8 câu bằng tiếng Anh']);
+  return p; }
+function eta(l){ const ci=LV.indexOf(st.level), i=LV.indexOf(l); if(i<ci)return 'Bạn đã qua ga này';
+  const base=ci>0?CUM[LV[ci-1]]:0, mo=(CUM[l]-base)*60/(st.mins||30)/30;
+  return 'Với '+(st.mins||30)+' phút mỗi ngày: '+(mo<1.5?'khoảng 1 tháng':mo<24?'khoảng '+Math.round(mo)+' tháng':'khoảng '+(mo/12).toFixed(1).replace('.',',')+' năm')+' nữa để xong ga này'; }
+const LK={
+'A1-1':[['g',"Present simple: 'to be'",'B:grammar/a1-a2/present-simple-be'],['p','Lesson 1: Welcome!','V:lets-learn-english-lesson-one/3111026.html'],['l','The first English class','B:listening/a1/first-english-class'],['r','Student card application','B:reading/a1/student-card-application'],['s','Meeting new people','B:speaking/a1/meeting-new-people']],
+'A1-2':[['g','Possessives: adjectives','B:grammar/english-grammar-reference/possessives-adjectives'],['g','Question forms','B:grammar/a1-a2/question-forms'],['l','Lesson 12: Meet My Family','V:lets-learn-english-lesson-12-meet-my-family/3301733.html'],['r','Job adverts','B:reading/a1/job-adverts'],['s',"Talking about where you're from",'B:speaking/a1/talking-about-where-youre'],['w','Online course introductions','B:writing/a1/online-course-introductions']],
+'A1-3':[['g','Present simple','B:grammar/a1-a2/present-simple'],['g',"Using 'there is' and 'there are'",'B:grammar/a1-a2/using-there-there-are'],['l','Lesson 18: She Always Does That','V:lets-learn-english-lesson-18-she-always-does-that/3357748.html'],['l','Ordering in a café','B:listening/a1/ordering-cafe'],['r','A study timetable','B:reading/a1/study-timetable'],['w',"A message to say you're late",'B:writing/a1/message-say-youre-late']],
+'A1-4':[['g','Lesson 20: What Can You Do?','V:lets-learn-english-lesson-20-what-can-you-do/3384429.html'],['g','Present continuous','B:grammar/english-grammar-reference/present-continuous'],['l','Shopping for clothes','B:listening/a1/shopping-clothes'],['r','Text messages to a friend','B:reading/a1/text-messages-friend'],['s','Making suggestions','B:speaking/a1/making-suggestions'],['v','Weather','B:vocabulary/a1-a2/weather']],
+'A2-1':[['g','Past simple','B:grammar/english-grammar-reference/past-simple'],['g','Irregular verbs','B:grammar/english-grammar-reference/irregular-verbs'],['l','Lesson 24: Yesterday Was Amazing!','V:lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html'],['r','An email from a friend','B:reading/a2/email-friend'],['w','My last holiday','B:writing/a2/my-last-holiday'],['s','Showing interest','B:speaking/a2/showing-interest']],
+'A2-2':[['g','Nouns: countable and uncountable','B:grammar/a1-a2/nouns-countable-uncountable'],['g','Quantifiers','B:grammar/english-grammar-reference/quantifiers'],['l','Booking a table','B:listening/a1/booking-table'],['r','A restaurant menu','B:reading/a1/restaurant-menu'],['s','Lesson 23: What Do You Want?','V:lets-learn-english-lesson-23-what-do-you-want/3413753.html'],['v','Restaurants 1','B:vocabulary/a1-a2/restaurants-1']],
+'A2-3':[['g','Talking about the future','B:grammar/english-grammar-reference/talking-about-future'],['g','Lesson 34: What Will I Do?','V:lets-learn-english-lesson-34-what-will-i-do/3566043.html'],['l','Transport announcements','B:listening/a2/transport-announcements'],['r','An airport notice','B:reading/a2/airport-notice'],['s','Lesson 6: Where Is the Gym?','V:lets-learn-english-lesson-6-where-is-the-gym/3225958.html'],['w','Messaging to make plans','B:writing/a2/messaging-make-plans']],
+'A2-4':[['g','Comparative adjectives','B:grammar/a1-a2/comparative-adjectives'],['g','Suggestions and obligations','B:grammar/english-grammar-reference/suggestions-obligations'],['g','Lesson 48: Have You Ever ...?','V:lets-learn-english-lesson-48-have-you-ever/3753664.html'],['l',"Lesson 27: I Can't Come In",'V:lets-learn-english-lesson-27-i-cant-come-in/3457316.html'],['r','Choosing a conference venue','B:reading/a2/choosing-conference-venue'],['w','A personal profile','B:writing/a2/personal-profile']],
+'B1-1':[['g','Present perfect','B:grammar/b1-b2/present-perfect'],['g','Present perfect simple and continuous','B:grammar/b1-b2/present-perfect-simple-continuous'],['l','A team meeting about diversity','B:listening/b1/team-meeting-about-diversity'],['r','Innovation in business','B:reading/b1/innovation-business'],['w','A professional profile','B:writing/b1/professional-profile']],
+'B1-2':[['g','Past continuous and past simple','B:grammar/a1-a2/past-continuous-past-simple'],['g','Past perfect','B:grammar/b1-b2/past-perfect'],['l','Meeting an old friend','B:listening/b1/meeting-old-friend'],['r','The legend of fairies','B:reading/b1/legend-fairies'],['s','Responding to news','B:speaking/b1/responding-news']],
+'B1-3':[['g','Conditionals: zero, first and second','B:grammar/b1-b2/conditionals-zero-first-second'],['g','Relative clauses: defining relative clauses','B:grammar/b1-b2/relative-clauses-defining-relative-clauses'],['l','At the chemist','B:listening/b1/chemist'],['r','Digital habits across generations','B:reading/b1/digital-habits-across-generations'],['s','Agreeing and disagreeing','B:speaking/b1/agreeing-disagreeing']],
+'B1-4':[['g','Passives','B:grammar/b1-b2/passives'],['g','Reported speech: statements','B:grammar/b1-b2/reported-speech-statements'],['l','A weather forecast','B:listening/b1/weather-forecast'],['r','A travel guide','B:reading/b1/travel-guide'],['w','An email giving holiday advice','B:writing/b1/email-giving-holiday-advice']],
+'B2-1':[['g',"Contrasting ideas: 'although', 'despite' and others",'B:grammar/b1-b2/contrasting-ideas-although-despite-others'],['l','A digital detox podcast','B:listening/b2/digital-detox-podcast'],['r','Social media influencers','B:reading/b1/social-media-influencers'],['w','An opinion essay','B:writing/b2/opinion-essay'],['s','Discussing advantages and disadvantages','B:speaking/b2/discussing-advantages-disadvantages']],
+'B2-2':[['g','Conditionals: third and mixed','B:grammar/b1-b2/conditionals-third-mixed'],['g',"Wishes: 'wish' and 'if only'",'B:grammar/b1-b2/wishes-wish-if-only'],['g','Could Have, Would Have, and Should Have','V:everyday-grammar-could-have-should-have-would-have/3391128.html'],['l','Getting advice','B:listening/b2/getting-advice'],['r','An email from a friend','B:reading/b2/email-friend'],['s','Dealing with a problem','B:speaking/b2/dealing-problem']],
+'B2-3':[['g','The More I Practice, the More I Remember','V:the-more-i-practice-the-more-i-remember/4995040.html'],['g','Participle clauses','B:grammar/c1/participle-clauses'],['l','Business news','B:listening/b2/business-news'],['r','A Plastic Ocean: a film review','B:reading/b2/plastic-ocean-film-review'],['r','The sharing economy','B:reading/b2/sharing-economy'],['w','A summary of a line graph','B:writing/b2/summary-line-graph']],
+'B2-4':[['g','Reported speech: reporting verbs','B:grammar/b1-b2/reported-speech-reporting-verbs'],['g','Phrasal verbs','B:grammar/b1-b2/phrasal-verbs'],['l','A design presentation','B:listening/b2/design-presentation'],['r','Cultural expectations and leadership','B:reading/b2/cultural-expectations-leadership'],['w','An email to request time off','B:writing/b2/email-request-time'],['s','Persuading someone to do something','B:speaking/b2/persuading-someone-do-something']],
+'C1-1':[['g','Emphasis: cleft sentences, inversion and auxiliaries','B:grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries'],['g','Inversion after negative adverbials','B:grammar/c1/inversion-after-negative-adverbials'],['l','Introverts – redressing the balance','B:listening/c1/introverts-redressing-balance'],['r','Horror film clichés','B:reading/c1/horror-film-cliches'],['w','A proposal for a digital newspaper','B:writing/c1/proposal-digital-newspaper']],
+'C1-2':[['g','Advanced passives review','B:grammar/c1/advanced-passives-review'],['g','Academic Writing: Common Sentence Patterns, Part One','V:everyday-grammar-common-patterns/3988378.html'],['l','The helix','B:listening/c1/helix'],['r','The state of the world','B:reading/c1/state-world'],['w','A report on a research study','B:writing/c1/report-research-study'],['w','An opinion essay','B:writing/c1/opinion-essay']],
+'C1-3':[['g','We Suggest That You Learn the Subjunctive','V:everyday-grammar-we-suggest-that-you-learn-the-subjunctive/2925403.html'],['v','For All Book Lovers: Chapter 1','V:words-and-their-stories-for-all-book-lovers/3347532.html'],['l','An interview about two books','B:listening/c1/interview-about-two-books'],['r','Four book summaries','B:reading/c1/four-book-summaries'],['w','A music review','B:writing/c1/music-review']],
+'C1-4':[['g','The Power of Parallelism','V:the-power-of-parallelism/3406832.html'],['g','Contrasting ideas','B:grammar/c1/contrasting-ideas'],['l','A project management meeting','B:listening/c1/project-management-meeting'],['r','Political manifestos','B:reading/c1/political-manifestos'],['w','An email request','B:writing/c1/email-request']]
+};
+const LINKS={}; for(const k in LK)LINKS[k]=LK[k].map(([s,title,ref])=>({skill:{g:'grammar',l:'listening',r:'reading',s:'speaking',w:'writing',v:'vocab',p:'pronunciation'}[s],title,url:(ref[0]==='B'?'https://learnenglish.britishcouncil.org/free-resources/':'https://learningenglish.voanews.com/a/')+ref.slice(2),source:ref[0]==='B'?'British Council':'VOA Learning English'}));
+const Q=(q,opts,why)=>({q,opts,a:opts[0],why});
+const UNITS=[
+{id:'a1-1',level:'A1',title:'Hello!',vi:'Chào hỏi và giới thiệu',
+ words:[['hello','xin chào','Hello, I am Lan.'],['name','tên','My name is Tom.'],['friend','bạn bè','She is my friend.'],['teacher','giáo viên','He is a teacher.'],['student','học sinh, sinh viên','I am a student.'],['country','đất nước','Vietnam is a beautiful country.'],['family','gia đình','This is my family.'],['job','công việc','What is your job?']],
+ sents:[['My name is Lan.','Tên tôi là Lan.'],['I am from Vietnam.','Tôi đến từ Việt Nam.'],['Nice to meet you.','Rất vui được gặp bạn.'],['She is my friend.','Cô ấy là bạn tôi.'],['What is your job?','Công việc của bạn là gì?']],
+ dialog:{lines:[['A',"Hi, I'm Tom. What's your name?"],['B','Hello Tom. My name is Mai.'],['A','Where are you from, Mai?'],['B',"I'm from Da Nang. I'm a student."]],
+  qs:[Q('Where is Mai from?',['Da Nang','Ha Noi','London'],'Mai nói: "I\'m from Da Nang."'),Q('What does Mai do?',['She is a student.','She is a teacher.','She is a doctor.'],'Mai nói: "I\'m a student."')]},
+ read:{title:'My friend Nam',text:'This is Nam. He is twenty years old. He is from Hue, a city in Vietnam. Nam is a student. He has one sister. Her name is Hoa. Hoa is a teacher. Nam and Hoa live with their parents.',
+  qs:[Q('How old is Nam?',['Twenty','Twelve','Thirty'],'"He is twenty years old."'),Q("What is Hoa's job?",['She is a teacher.','She is a student.','She is a nurse.'],'"Hoa is a teacher."'),Q('Who do Nam and Hoa live with?',['Their parents','Their friends','Their teacher'],'"…live with their parents."')]},
+ grammar:[Q('I ___ a student.',['am','is','are'],'Chủ ngữ I đi với am.'),Q('She ___ from Hue.',['is','am','are'],'He/She/It đi với is.'),Q('___ is your name?',['What','Where','Who'],'Hỏi tên dùng What.')],
+ write:{vi:'Tôi là giáo viên.',en:'I am a teacher.',free:'Viết 2–3 câu giới thiệu bản thân: tên, quê, công việc.'},
+ speak:'What is your name and where are you from?'},
+{id:'a1-2',level:'A1',title:'My day',vi:'Thói quen hằng ngày',
+ words:[['get up','thức dậy','I get up at six.'],['breakfast','bữa sáng','I have breakfast at home.'],['work','làm việc','They work in a bank.'],['lunch','bữa trưa','We have lunch at twelve.'],['home','nhà','I go home at five.'],['watch','xem','He watches TV.'],['sleep','ngủ','I sleep eight hours.'],['every day','mỗi ngày','I study English every day.']],
+ sents:[["I get up at six o'clock.",'Tôi thức dậy lúc sáu giờ.'],['She has breakfast at home.','Cô ấy ăn sáng ở nhà.'],['We go to work by bus.','Chúng tôi đi làm bằng xe buýt.'],['He watches TV in the evening.','Anh ấy xem TV vào buổi tối.'],['I go to bed at ten.','Tôi đi ngủ lúc mười giờ.']],
+ dialog:{lines:[['A','What time do you get up?'],['B','I get up at half past five.'],['A',"Wow, that's early! Why?"],['B','I go running before work.']],
+  qs:[Q('What time does B get up?',['At half past five','At six','At seven'],'"I get up at half past five."'),Q('Why does B get up early?',['To go running','To cook breakfast','To study English'],'"I go running before work."')]},
+ read:{title:"Linh's morning",text:'Linh gets up at six every day. She drinks a glass of water and has bread and eggs for breakfast. At seven, she goes to work by motorbike. She starts work at eight. Linh likes mornings because the streets are quiet.',
+  qs:[Q('What does Linh have for breakfast?',['Bread and eggs','Rice and fish','Noodles'],'"…has bread and eggs for breakfast."'),Q('How does she go to work?',['By motorbike','By bus','On foot'],'"…goes to work by motorbike."'),Q('Why does Linh like mornings?',['The streets are quiet.','The weather is hot.','She has no work.'],'"…because the streets are quiet."')]},
+ grammar:[Q('He ___ to work by bus.',['goes','go','going'],'Ngôi thứ ba số ít thêm -es: goes.'),Q('I ___ like coffee.',["don't","doesn't","isn't"],"Phủ định với I dùng don't."),Q('___ do you get up?',['What time','How many','Who'],'Hỏi giờ dùng What time.')],
+ write:{vi:'Tôi ăn trưa lúc mười hai giờ.',en:"I have lunch at twelve o'clock.",free:'Viết 3 câu về buổi sáng của bạn.'},
+ speak:'What do you do in the morning?'},
+{id:'a2-1',level:'A2',title:'Eating out',vi:'Gọi món và ăn uống',
+ words:[['menu','thực đơn','Can I see the menu?'],['order','gọi món','Are you ready to order?'],['bill','hóa đơn','Could we have the bill?'],['delicious','ngon','The soup was delicious.'],['spicy','cay',"I don't eat spicy food."],['vegetable','rau','Eat more vegetables.'],['waiter','người phục vụ','The waiter was friendly.'],['recommend','gợi ý, giới thiệu','What do you recommend?']],
+ sents:[['Can I see the menu, please?','Cho tôi xem thực đơn được không?'],['I would like a bowl of noodles.','Tôi muốn một tô mì.'],['The soup was really delicious.','Món súp thật sự rất ngon.'],['Could we have the bill, please?','Cho chúng tôi xin hóa đơn.'],["I don't eat spicy food.",'Tôi không ăn đồ cay.']],
+ dialog:{lines:[['A','Good evening. Are you ready to order?'],['B','Yes. What do you recommend?'],['A','The grilled fish is very popular.'],['B',"Great. I'll have the fish and an orange juice, please."]],
+  qs:[Q('What does the waiter recommend?',['The grilled fish','The chicken soup','The noodles'],'"The grilled fish is very popular."'),Q('What does the customer order to drink?',['An orange juice','An iced coffee','Water'],'"…the fish and an orange juice."')]},
+ read:{title:'A new café',text:'Last weekend, I went to a new café near my house. It was small but very comfortable. I ordered an iced coffee and a piece of cake. The coffee was strong, and the cake was not too sweet. The staff were friendly, and the prices were cheap. I am going to go there again next week with my sister.',
+  qs:[Q('Where is the café?',["Near the writer's house",'In the city centre','Next to a school'],'"…a new café near my house."'),Q('How was the cake?',['Not too sweet','Very sweet','Too expensive'],'"…the cake was not too sweet."'),Q('What is the writer going to do next week?',['Go there again with her sister','Open a café','Bake a cake'],'"I am going to go there again…"')]},
+ grammar:[Q('I ___ to a new café last weekend.',['went','go','gone'],'Last weekend → quá khứ đơn: went.'),Q('This cake is ___ than that one.',['sweeter','sweet','sweetest'],'So sánh hơn: tính từ ngắn + -er + than.'),Q("I'm ___ to visit my sister tomorrow.",['going','go','went'],'Dự định tương lai: be going to + V.')],
+ write:{vi:'Hôm qua tôi đã ăn tối với bạn bè.',en:'I had dinner with my friends yesterday.',free:'Kể về một bữa ăn ngon gần đây của bạn (3–4 câu, dùng thì quá khứ).'},
+ speak:'What is your favourite food, and why?'},
+{id:'a2-2',level:'A2',title:'Getting around',vi:'Đi lại và hỏi đường',
+ words:[['station','nhà ga','The station is near here.'],['ticket','vé','I need two tickets.'],['turn left','rẽ trái','Turn left at the bank.'],['straight','thẳng','Go straight ahead.'],['corner','góc đường','The shop is on the corner.'],['far','xa','Is it far from here?'],['arrive','đến nơi','We arrive at nine.'],['map','bản đồ','Look at the map.']],
+ sents:[['Excuse me, how do I get to the station?','Xin lỗi, tôi đi đến nhà ga bằng cách nào?'],['Go straight and turn left at the bank.','Đi thẳng rồi rẽ trái ở ngân hàng.'],['The museum is not far from here.','Bảo tàng không xa đây.'],['I need two tickets to Hue.','Tôi cần hai vé đi Huế.'],['The train arrives at nine thirty.','Tàu đến lúc chín giờ ba mươi.']],
+ dialog:{lines:[['A','Excuse me, is there a pharmacy near here?'],['B',"Yes, there's one on Le Loi Street."],['A','How do I get there?'],['B',"Go straight for two blocks, then turn right. It's next to the bookshop."]],
+  qs:[Q('What is A looking for?',['A pharmacy','A bookshop','A bank'],'"…is there a pharmacy near here?"'),Q('Where is it?',['Next to the bookshop','Behind the station','Opposite the bank'],'"It\'s next to the bookshop."')]},
+ read:{title:'A trip to Da Lat',text:'Minh took a bus to Da Lat last month. The trip took seven hours, so he slept most of the way. When he arrived, the weather was cool and a little rainy. He rented a motorbike and visited a flower garden and a waterfall. He wants to go back in the spring because the flowers are more beautiful then.',
+  qs:[Q('How long did the trip take?',['Seven hours','Five hours','Nine hours'],'"The trip took seven hours."'),Q('What did Minh rent?',['A motorbike','A car','A bicycle'],'"He rented a motorbike."'),Q('Why does he want to go back in the spring?',['The flowers are more beautiful.','The tickets are cheaper.','It is warmer.'],'"…because the flowers are more beautiful then."')]},
+ grammar:[Q('Turn left ___ the corner.',['at','in','to'],'At the corner: tại góc đường.'),Q('How ___ is the station from here?',['far','long','much'],'Hỏi khoảng cách: How far.'),Q('There ___ a pharmacy on this street.',['is','are','be'],'Danh từ số ít: There is.')],
+ write:{vi:'Nhà ga ở cạnh ngân hàng.',en:'The station is next to the bank.',free:'Chỉ đường từ nhà bạn đến một nơi gần đó (3–4 câu).'},
+ speak:'How do you usually travel to work or school?'},
+{id:'b1-1',level:'B1',title:'Work life',vi:'Công việc',
+ words:[['deadline','hạn chót','The deadline is Friday.'],['colleague','đồng nghiệp','My colleagues are helpful.'],['meeting','cuộc họp','The meeting starts at ten.'],['experience','kinh nghiệm','She has five years of experience.'],['responsible','chịu trách nhiệm','He is responsible for sales.'],['improve','cải thiện','I want to improve my English.'],['schedule','lịch trình',"We're behind schedule."],['apply','ứng tuyển','I applied for the job.']],
+ sents:[['I have worked here for three years.','Tôi đã làm việc ở đây được ba năm.'],['We need to finish the report before the deadline.','Chúng ta cần hoàn thành báo cáo trước hạn chót.'],['She is responsible for training new staff.','Cô ấy chịu trách nhiệm đào tạo nhân viên mới.'],['If I have time, I will join the meeting.','Nếu có thời gian, tôi sẽ tham gia cuộc họp.'],["I'm looking forward to working with you.",'Tôi mong được làm việc cùng bạn.']],
+ dialog:{lines:[['A','How is the new project going?'],['B',"Not bad, but we're a little behind schedule."],['A','Do you need any help?'],['B','Yes, please. Could you check the figures in this report by Friday?']],
+  qs:[Q('What is the problem with the project?',['It is behind schedule.','It costs too much.','The team is too small.'],'"…we\'re a little behind schedule."'),Q('What does B ask A to do?',['Check the figures by Friday','Write the report','Cancel the meeting'],'"Could you check the figures… by Friday?"')]},
+ read:{title:'Working from home',text:'Since 2020, many companies have allowed their employees to work from home. Some people love it: they save time and money because they do not have to travel. However, others find it difficult. They miss talking to colleagues, and it can be hard to stop working in the evening. Many companies now choose a mix: two or three days in the office and the rest at home. This seems to give workers both freedom and contact with their team.',
+  qs:[Q('Why do some people love working from home?',['They save time and money.','They earn more.','They work fewer hours.'],'"…they save time and money because they do not have to travel."'),Q('What is one difficulty mentioned?',['It is hard to stop working in the evening.','The internet is slow.','Managers call too often.'],'"…it can be hard to stop working in the evening."'),Q('What do many companies choose now?',['A mix of office and home','Only office work','Only remote work'],'"Many companies now choose a mix."')]},
+ grammar:[Q('I ___ here since 2021.',['have worked','work','am working'],'Since + mốc thời gian → hiện tại hoàn thành.'),Q('If it rains, we ___ the meeting online.',['will hold','held','would hold'],'Điều kiện loại 1: If + hiện tại, will + V.'),Q("She's interested ___ marketing.",['in','on','at'],'Interested in.')],
+ write:{vi:'Tôi đã học tiếng Anh được hai năm.',en:'I have studied English for two years.',free:'Bạn thích làm việc ở nhà hay ở văn phòng? Viết 4–5 câu và nêu lý do.'},
+ speak:'Describe your job or your studies. What do you like about it?'},
+{id:'b1-2',level:'B1',title:'Healthy habits',vi:'Sức khỏe và thói quen',
+ words:[['exercise','tập thể dục','I exercise three times a week.'],['healthy','lành mạnh','She eats healthy food.'],['stress','căng thẳng','Work causes a lot of stress.'],['habit','thói quen','Reading is a good habit.'],['advice','lời khuyên','Can you give me some advice?'],['avoid','tránh','Avoid too much sugar.'],['energy','năng lượng','I have more energy now.'],['recover','hồi phục','He recovered quickly.']],
+ sents:[['You should drink more water during the day.','Bạn nên uống nhiều nước hơn trong ngày.'],['I used to stay up late, but now I sleep early.','Tôi từng thức khuya, nhưng giờ tôi ngủ sớm.'],['Regular exercise helps reduce stress.','Tập thể dục đều đặn giúp giảm căng thẳng.'],['I have been feeling tired lately.','Dạo này tôi hay thấy mệt.'],['It is important to avoid too much sugar.','Điều quan trọng là tránh ăn quá nhiều đường.']],
+ dialog:{lines:[['A','You look tired. Are you okay?'],['B',"I haven't been sleeping well. I think it's stress from work."],['A','Have you tried exercising in the evening?'],['B',"Not yet, but I'll start walking after dinner."]],
+  qs:[Q('Why is B tired?',["B hasn't been sleeping well.",'B exercised too much.','B is ill.'],'"I haven\'t been sleeping well."'),Q('What will B start doing?',['Walking after dinner','Going to the gym','Sleeping earlier'],'"I\'ll start walking after dinner."')]},
+ read:{title:'Small habits',text:'Many people try to change their lives with big plans, but they often give up after a few weeks. Experts suggest starting with small habits instead. For example, if you want to read more, begin with just two pages a night. A small habit is easy to repeat, and repeating it every day makes it part of your routine. After a few months, these small actions can lead to a big change.',
+  qs:[Q('What often happens with big plans?',['People give up after a few weeks.','They always succeed.','They cost too much.'],'"…they often give up after a few weeks."'),Q('What example does the text give?',['Reading two pages a night','Running every morning','Sleeping eight hours'],'"…begin with just two pages a night."'),Q('What is the main idea?',['Small daily habits can lead to big change.','Big plans are best.','Habits are impossible to change.'],'Câu cuối tóm ý chính.')]},
+ grammar:[Q('I ___ smoke, but I stopped.',['used to','use to','am used to'],'Thói quen trong quá khứ: used to + V.'),Q('You ___ see a doctor.',['should','would','shall to'],'Lời khuyên: should + V.'),Q("I've been feeling tired ___.",['lately','ago','last'],'Lately đi với hiện tại hoàn thành tiếp diễn.')],
+ write:{vi:'Bạn nên ngủ ít nhất bảy tiếng mỗi đêm.',en:'You should sleep at least seven hours every night.',free:'Viết lời khuyên cho một người bạn đang bị căng thẳng (4–5 câu).'},
+ speak:'What do you do to stay healthy?'},
+{id:'b2-1',level:'B2',title:'Tech & society',vi:'Công nghệ và xã hội',
+ words:[['artificial intelligence','trí tuệ nhân tạo','Artificial intelligence is changing work.'],['privacy','quyền riêng tư','Privacy matters online.'],['rely on','phụ thuộc vào','We rely on our phones.'],['efficient','hiệu quả','The new system is more efficient.'],['concern','mối lo ngại','There are concerns about safety.'],['replace','thay thế','Robots may replace some jobs.'],['benefit','lợi ích','The benefits are clear.'],['despite','mặc dù','Despite the cost, we bought it.']],
+ sents:[['Despite its benefits, technology raises serious privacy concerns.','Dù có nhiều lợi ích, công nghệ làm dấy lên những lo ngại nghiêm trọng về quyền riêng tư.'],['Many tasks that were once done by hand are now automated.','Nhiều công việc từng làm bằng tay nay đã được tự động hóa.'],['If I had known about the app, I would have used it earlier.','Nếu tôi biết về ứng dụng đó, tôi đã dùng nó sớm hơn.'],['People tend to rely on their phones too much.','Mọi người có xu hướng phụ thuộc quá nhiều vào điện thoại.'],['It is widely believed that AI will change education.','Nhiều người tin rằng AI sẽ thay đổi giáo dục.']],
+ dialog:{lines:[['A','Do you think AI will replace teachers one day?'],['B','I doubt it. It can explain things well, but students still need someone who understands them.'],['A',"That's a fair point, although AI is far more patient than I am!"],['B','True, so the best option is probably to combine both.']],
+  qs:[Q('What does B think about AI replacing teachers?',['It is unlikely.','It will happen soon.','It has already happened.'],'"I doubt it."'),Q('What do they conclude?',['Combining AI and teachers is best.','AI should be banned in schools.','Teachers should be more patient.'],'"…the best option is probably to combine both."')]},
+ read:{title:'The attention economy',text:'Most apps on your phone are free, yet the companies behind them earn billions. The reason is simple: their real product is your attention. The longer you stay, the more advertisements you see, so apps are carefully designed to keep you scrolling. Notifications, endless feeds and short videos all encourage you to come back. Critics argue that this design harms concentration, particularly among teenagers. Supporters reply that users are free to switch off. The truth probably lies in between: the tools are useful, but using them well requires deliberate limits.',
+  qs:[Q('How do free apps make money?',['By selling your attention to advertisers','By charging hidden fees','By selling phones'],'"…their real product is your attention."'),Q('What do critics argue?',['The design harms concentration.','Apps are too expensive.','Teenagers use apps too little.'],'"Critics argue that this design harms concentration."'),Q("What is the writer's view?",['The tools are useful but need deliberate limits.','Apps should be banned.','There is no problem at all.'],'Câu cuối: "…useful, but… requires deliberate limits."')]},
+ grammar:[Q('If I ___ earlier, I would have caught the train.',['had left','left','have left'],'Điều kiện loại 3: If + had + V3.'),Q('The report ___ by the team last week.',['was written','wrote','has written'],'Bị động quá khứ: was/were + V3.'),Q('___ the rain, the event went ahead.',['Despite','Although','However'],'Despite + danh từ; although + mệnh đề.')],
+ write:{vi:'Mặc dù công nghệ tiện lợi, chúng ta không nên phụ thuộc hoàn toàn vào nó.',en:'Although technology is convenient, we should not rely on it completely.',free:'AI có nên được dùng trong lớp học không? Viết 5–6 câu nêu quan điểm và một ý phản bác.'},
+ speak:'What are the advantages and disadvantages of social media?'},
+{id:'b2-2',level:'B2',title:'Green choices',vi:'Môi trường và lựa chọn',
+ words:[['sustainable','bền vững','We need sustainable solutions.'],['emission','khí thải','Car emissions pollute the air.'],['consume','tiêu thụ','We consume too much plastic.'],['renewable','tái tạo','Solar power is renewable.'],['reduce','giảm','Reduce your waste.'],['impact','tác động','It has a big impact.'],['policy','chính sách','The new policy starts in May.'],['shortage','sự thiếu hụt','There is a water shortage.']],
+ sents:[['Governments should invest more in renewable energy.','Chính phủ nên đầu tư nhiều hơn vào năng lượng tái tạo.'],['The more we consume, the greater our impact on the planet.','Chúng ta tiêu thụ càng nhiều, tác động lên hành tinh càng lớn.'],['Unless emissions are reduced, temperatures will keep rising.','Trừ khi khí thải được cắt giảm, nhiệt độ sẽ tiếp tục tăng.'],['Not only is it cheaper, but it is also cleaner.','Nó không chỉ rẻ hơn mà còn sạch hơn.'],['Water shortages are expected to become more common.','Tình trạng thiếu nước được dự báo sẽ phổ biến hơn.']],
+ dialog:{lines:[['A',"I've decided to stop buying fast fashion."],['B','Really? What made you change your mind?'],['A',"I read that the industry produces a huge amount of waste. I'd rather buy fewer things that last longer."],['B','That makes sense, though good-quality clothes can be expensive at first.']],
+  qs:[Q('Why has A stopped buying fast fashion?',['Because of the waste it produces','Because it is out of style','Because the shops closed'],'"…the industry produces a huge amount of waste."'),Q("What is B's concern?",['Good clothes cost more at first.','Good clothes are hard to find.','Fashion changes too fast.'],'"…can be expensive at first."')]},
+ read:{title:'Cities on two wheels',text:'Several European cities have spent the last decade redesigning their streets for bicycles. Car lanes have been narrowed, parking spaces removed and protected bike paths built. At first, shop owners feared losing customers who arrived by car. In fact, studies in a number of these cities found that sales stayed the same or even rose, since cyclists tend to shop locally and more often. The change has not been painless, however. Delivery drivers complain about longer routes, and older residents sometimes feel left out. Planners now accept that a successful city has to serve every kind of traveller.',
+  qs:[Q('What did shop owners fear at first?',['Losing customers who came by car','Higher rents','More traffic'],'"…shop owners feared losing customers who arrived by car."'),Q('What did studies find about sales?',['They stayed the same or rose.','They fell sharply.','They were not measured.'],'"…sales stayed the same or even rose."'),Q('Who complains about longer routes?',['Delivery drivers','Cyclists','Shop owners'],'"Delivery drivers complain about longer routes."')]},
+ grammar:[Q('___ we act now, the problem will get worse.',['Unless','If','Despite'],'Unless = if not.'),Q('Not only ___ cheaper, but it is also cleaner.',['is it','it is','does it'],'Not only đứng đầu câu → đảo ngữ.'),Q('The ___ we wait, the harder it becomes.',['longer','long','longest'],'The + so sánh hơn…, the + so sánh hơn…')],
+ write:{vi:'Chúng ta càng tái chế nhiều, càng ít rác thải ra đại dương.',en:'The more we recycle, the less waste ends up in the ocean.',free:'Thành phố của bạn nên làm gì để giảm ô nhiễm? Viết 5–6 câu.'},
+ speak:'What can individuals do to protect the environment?'},
+{id:'c1-1',level:'C1',title:'Ideas & argument',vi:'Ý tưởng và lập luận',
+ words:[['nuance','sắc thái','The translation lost every nuance.'],['assumption','giả định','That is a risky assumption.'],['compelling','thuyết phục','She made a compelling case.'],['undermine','làm suy yếu','The scandal undermined trust.'],['plausible','có vẻ hợp lý','It sounds plausible.'],['bias','thiên kiến','Everyone has some bias.'],['trade-off','sự đánh đổi','There is a trade-off between cost and quality.'],['scrutiny','sự xem xét kỹ lưỡng','The plan came under scrutiny.']],
+ sents:[['Had the study been larger, its conclusions would have been more compelling.','Nếu nghiên cứu có quy mô lớn hơn, kết luận của nó hẳn đã thuyết phục hơn.'],['The argument rests on an assumption that rarely holds in practice.','Lập luận dựa trên một giả định hiếm khi đúng trong thực tế.'],['Seldom do we question the ideas we grew up with.','Hiếm khi chúng ta đặt câu hỏi về những ý tưởng mình lớn lên cùng.'],['What strikes me most is how little evidence was offered.','Điều khiến tôi chú ý nhất là có quá ít bằng chứng được đưa ra.'],['Every policy involves a trade-off between speed and fairness.','Mọi chính sách đều có sự đánh đổi giữa tốc độ và sự công bằng.']],
+ dialog:{lines:[['A',"I found the speaker's case fairly convincing, didn't you?"],['B','Up to a point. The data was solid, but she glossed over the costs.'],['A','You mean she only presented one side?'],['B',"Exactly. A plausible story isn't the same as a proven one."]],
+  qs:[Q("How does B feel about the speaker's case?",['Partly convinced','Fully convinced','Not interested'],'"Up to a point" = chỉ đồng ý một phần.'),Q('What does "glossed over the costs" suggest?',['She avoided discussing them properly.','She explained them in detail.','She exaggerated them.'],'Gloss over = nói lướt qua để tránh.')]},
+ read:{title:'The comfort of certainty',text:'We like to think of ourselves as rational, yet most of us are remarkably reluctant to change our minds. Psychologists call one cause of this confirmation bias: we notice evidence that supports what we already believe and overlook what contradicts it. The habit is not simply laziness. Holding a firm view is comfortable, and doubt takes effort. Nevertheless, the cost is real. A manager who ignores warning signs, or an investor who reads only good news, may pay dearly. The remedy is hardly glamorous: deliberately seek out the strongest version of the opposing argument, and ask what evidence would prove you wrong.',
+  qs:[Q('What is confirmation bias?',['Noticing evidence that supports our beliefs and overlooking the rest','Changing our minds too often','Believing whatever experts say'],'Định nghĩa nằm ở câu thứ hai.'),Q('Why do people hold on to firm views?',['It is comfortable, and doubt takes effort.','They are always right.','They are paid to.'],'"Holding a firm view is comfortable, and doubt takes effort."'),Q('What remedy does the writer suggest?',['Seek the strongest opposing argument.','Avoid all news.','Trust your first instinct.'],'Câu cuối đoạn.')]},
+ grammar:[Q('___ I known, I would have acted differently.',['Had','If','Should'],'Đảo ngữ điều kiện loại 3: Had + S + V3.'),Q('Seldom ___ such a clear example.',['do we see','we see','we do see'],'Trạng từ phủ định đứng đầu → đảo ngữ.'),Q("It's high time we ___ the policy.",['reviewed','review','will review'],"It's high time + S + quá khứ.")],
+ write:{vi:'Hiếm khi tôi đọc được một bài viết thuyết phục đến vậy.',en:'Seldom have I read such a compelling article.',free:'Kể về một quan điểm bạn từng thay đổi và điều gì khiến bạn thay đổi (6–8 câu).'},
+ speak:'Do you think people can really be objective? Explain your view.'},
+{id:'c1-2',level:'C1',title:'Culture & language',vi:'Văn hóa và ngôn ngữ',
+ words:[['heritage','di sản','The city protects its heritage.'],['subtle','tinh tế','There is a subtle difference.'],['convey','truyền tải','Words cannot convey the feeling.'],['ambiguous','mơ hồ','The message was ambiguous.'],['fluency','sự trôi chảy','Fluency comes with practice.'],['resonate','gây đồng cảm','The story resonated with readers.'],['idiom','thành ngữ','Idioms are hard to translate.'],['inevitably','tất yếu','Prices will inevitably rise.']],
+ sents:[['Some jokes simply do not translate, however skilled the translator.','Một số câu đùa đơn giản là không dịch được, dù người dịch giỏi đến đâu.'],['Fluency is less about speed than about being understood.','Sự trôi chảy không nằm ở tốc độ mà ở việc được hiểu.'],['The film resonated with audiences far beyond its home country.','Bộ phim gây đồng cảm với khán giả vượt xa quê hương của nó.'],['Little did she realise how much the language would shape her thinking.','Cô ấy không hề nhận ra ngôn ngữ sẽ định hình suy nghĩ của mình nhiều đến thế.'],['Meaning is often conveyed by what is left unsaid.','Ý nghĩa thường được truyền tải qua những điều không nói ra.']],
+ dialog:{lines:[['A',"I've been reading novels in English, but the idioms keep tripping me up."],['B',"That's inevitable at first. Do you look every one up?"],['A','I used to, and it killed the pleasure. Now I only check the ones that keep coming back.'],['B','Sensible. Context will take care of most of the rest.']],
+  qs:[Q('What is A struggling with?',['Idioms in novels','Pronunciation','Finding books'],'"…the idioms keep tripping me up."'),Q("What is A's current strategy?",['Checking only idioms that appear repeatedly','Looking up every idiom','Ignoring all idioms'],'"Now I only check the ones that keep coming back."')]},
+ read:{title:'Borrowed words',text:'No language is an island. English, often accused of pushing its vocabulary onto others, is itself a great borrower: a large share of its words arrived from French, Latin and the Norse languages. Borrowing tends to follow contact. Traders, soldiers and cooks carry words with them, which is why so much food vocabulary travels. Purists occasionally campaign to protect a language from foreign influence, yet such efforts seldom succeed, because speakers adopt whatever is useful. A borrowed word is rarely a sign of weakness; more often it records a moment when two cultures met and one found something worth keeping.',
+  qs:[Q('What does the text say about English?',['It has borrowed heavily from other languages.','It never borrows words.','It is older than Latin.'],'"…is itself a great borrower."'),Q('Why does food vocabulary travel so much?',['People in contact carry words with them.','Governments require it.','Food words are short.'],'"Traders, soldiers and cooks carry words with them."'),Q('Why do purist campaigns seldom succeed?',['Speakers adopt whatever is useful.','They lack money.','Foreign words are banned.'],'"…because speakers adopt whatever is useful."')]},
+ grammar:[Q('Little ___ how difficult it would be.',['did I know','I knew','I did know'],'Little đứng đầu câu → đảo ngữ.'),Q("However hard he ___, he couldn't recall the word.",['tried','tries','would try'],'However + adj/adv + S + V (cùng thì với mệnh đề chính).'),Q('The idea, ___ origin is unclear, spread quickly.',['whose','which','that'],'Whose chỉ sở hữu.')],
+ write:{vi:'Dù bạn học chăm đến đâu, bạn vẫn cần thực hành với người thật.',en:'However hard you study, you still need to practise with real people.',free:'Ngôn ngữ có định hình cách chúng ta suy nghĩ không? Viết 6–8 câu.'},
+ speak:'How has learning English changed the way you see your own language?'}
+,
+{id:'a1-0',level:'A1',title:'Letters & numbers',vi:'Âm, chữ cái và số đếm',
+ words:[['letter','chữ cái','A is the first letter.'],['number','con số','My number is ten.'],['spell','đánh vần','Can you spell your name?'],['phone','điện thoại','This is my phone.'],['one hundred','một trăm','I have one hundred books.'],['age','tuổi','What is your age?'],['email','thư điện tử','This is my email.'],['repeat','nhắc lại','Please repeat that.']],
+ sents:[['How do you spell your name?','Bạn đánh vần tên mình thế nào?'],['My phone number is five six seven.','Số điện thoại của tôi là năm sáu bảy.'],['I am twenty years old.','Tôi hai mươi tuổi.'],['Can you repeat that, please?','Bạn nhắc lại được không?'],['He is fifteen and she is fifty.','Anh ấy mười lăm tuổi còn cô ấy năm mươi tuổi.']],
+ dialog:{lines:[['A',"What's your name, please?"],['B',"It's Phuong. P, H, U, O, N, G."],['A','Thank you. And your room number?'],['B',"It's thirty-four."]],
+  qs:[Q('How does B help A with the name?',['B spells it.','B writes it down.','B says it slowly.'],'B đánh vần từng chữ cái.'),Q('What is the room number?',['Thirty-four','Forty-three','Fourteen'],'"It\'s thirty-four."')]},
+ read:{title:'A new student',text:'Hello. I am Anna. I am eighteen years old. I am a new student in class seven. My teacher is Mr Lee. There are twenty students in my class. My phone number is zero nine one, two two three.',
+  qs:[Q('How old is Anna?',['Eighteen','Eighty','Eight'],'"I am eighteen years old."'),Q('Which class is she in?',['Class seven','Class eleven','Class twenty'],'"…a new student in class seven."'),Q('How many students are in the class?',['Twenty','Twelve','Thirty'],'"There are twenty students in my class."')]},
+ grammar:[Q('I ___ eighteen years old.',['am','is','have'],'Nói tuổi dùng to be, không dùng have.'),Q('___ is my teacher.',['He','Him','His'],'Chủ ngữ dùng He.'),Q('We ___ students.',['are','is','am'],'We / You / They đi với are.')],
+ write:{vi:'Tôi hai mươi lăm tuổi.',en:'I am twenty-five years old.',free:'Viết 3 câu: tên bạn, tuổi và số điện thoại (có thể bịa).'},
+ speak:'How do you spell your name, and how old are you?'},
+{id:'a1-3',level:'A1',title:'Around me',vi:'Mua sắm, thời tiết, sở thích',
+ words:[['shop','cửa hàng','The shop is open.'],['price','giá','What is the price?'],['cheap','rẻ','This bag is cheap.'],['expensive','đắt','That phone is expensive.'],['weather','thời tiết','The weather is nice.'],['rain','mưa','It is raining now.'],['hobby','sở thích','My hobby is cooking.'],['swim','bơi','I can swim.']],
+ sents:[['How much is this shirt?','Cái áo này giá bao nhiêu?'],["I can swim, but I can't dance.",'Tôi biết bơi nhưng không biết nhảy.'],['She likes listening to music.','Cô ấy thích nghe nhạc.'],['It is raining, so I am staying at home.','Trời đang mưa nên tôi ở nhà.'],['These shoes are too expensive.','Đôi giày này đắt quá.']],
+ dialog:{lines:[['A','Excuse me, how much are these apples?'],['B','They are two dollars a kilo.'],['A','Great. Can I have two kilos, please?'],['B',"Sure. That's four dollars."]],
+  qs:[Q('What does A buy?',['Apples','Oranges','Bananas'],'"…how much are these apples?"'),Q('How much does A pay?',['Four dollars','Two dollars','Six dollars'],'"That\'s four dollars."')]},
+ read:{title:'Sunday at the market',text:'It is Sunday morning, and Hoa is at the market with her mother. The weather is sunny and hot. Hoa is looking at some hats. A blue hat is five dollars. It is cheap, so she buys it. Her mother is buying fruit and vegetables. Hoa likes going to the market because she can talk to many people.',
+  qs:[Q('What is the weather like?',['Sunny and hot','Rainy','Cold'],'"The weather is sunny and hot."'),Q('How much is the blue hat?',['Five dollars','Fifteen dollars','Fifty dollars'],'"A blue hat is five dollars."'),Q('Why does Hoa like the market?',['She can talk to many people.','It is near her house.','She likes fruit.'],'"…because she can talk to many people."')]},
+ grammar:[Q('I ___ swim very well.',['can','am','cans'],'Can + động từ nguyên mẫu, không chia.'),Q('She likes ___ to music.',['listening','listen','listens'],'Like + V-ing.'),Q('Look! It ___ raining.',['is','are','does'],'Hiện tại tiếp diễn: is + V-ing.')],
+ write:{vi:'Tôi thích nấu ăn vào cuối tuần.',en:'I like cooking at the weekend.',free:"Viết 3 câu: bạn biết làm gì (can), không biết làm gì (can't) và thích làm gì."},
+ speak:'What do you like doing in your free time?'},
+{id:'a2-0',level:'A2',title:'Looking back',vi:'Chuyện đã qua',
+ words:[['yesterday','hôm qua','I stayed home yesterday.'],['holiday','kỳ nghỉ','We had a great holiday.'],['visit','thăm','I visited my grandparents.'],['childhood','tuổi thơ','I had a happy childhood.'],['beach','bãi biển','We walked on the beach.'],['remember','nhớ','I remember that day.'],['ago','trước đây','I met him two years ago.'],['enjoy','thích thú','Did you enjoy the film?']],
+ sents:[['I visited my grandparents last weekend.','Cuối tuần trước tôi đã thăm ông bà.'],["We didn't go out because it was cold.",'Chúng tôi không ra ngoài vì trời lạnh.'],['Where did you go on holiday?','Bạn đã đi nghỉ ở đâu?'],['I was very tired after the trip.','Tôi rất mệt sau chuyến đi.'],['She bought a new bike two days ago.','Cô ấy mua một chiếc xe đạp mới hai ngày trước.']],
+ dialog:{lines:[['A','How was your weekend?'],['B','It was great. I went to the beach with my family.'],['A','Nice! Did you swim?'],['B',"No, I didn't. The water was too cold, so we played football."]],
+  qs:[Q('Where did B go?',['To the beach','To the mountains','To the cinema'],'"I went to the beach with my family."'),Q("Why didn't B swim?",['The water was too cold.',"B can't swim.",'It was raining.'],'"The water was too cold."')]},
+ read:{title:'My first bike',text:"When I was seven, my father gave me a small red bike. I didn't know how to ride it, so he held the seat and ran behind me. I fell many times, and once I cried. After a week, I rode to the end of our street alone. My father was so happy that he bought us ice cream. I still remember that day.",
+  qs:[Q('How old was the writer?',['Seven','Ten','Five'],'"When I was seven…"'),Q('How did the father help?',['He held the seat and ran behind.','He bought a bigger bike.','He drove next to the bike.'],'"…he held the seat and ran behind me."'),Q('What did they do afterwards?',['They had ice cream.','They went to sleep.','They sold the bike.'],'"…he bought us ice cream."')]},
+ grammar:[Q('I ___ my grandparents last week.',['visited','visit','visiting'],'Last week → quá khứ đơn.'),Q('We ___ go out yesterday.',["didn't","don't","weren't"],"Phủ định quá khứ đơn: didn't + V."),Q('Where ___ you yesterday?',['were','was','did'],'You đi với were.')],
+ write:{vi:'Tuần trước tôi đã đi Đà Nẵng với gia đình.',en:'I went to Da Nang with my family last week.',free:'Kể lại cuối tuần vừa rồi của bạn bằng 4 câu ở thì quá khứ.'},
+ speak:'What did you do last weekend?'},
+{id:'a2-3',level:'A2',title:'Compare & try',vi:'So sánh và trải nghiệm',
+ words:[['crowded','đông đúc','The city is crowded.'],['quiet','yên tĩnh','My village is quiet.'],['headache','đau đầu','I have a headache.'],['medicine','thuốc','Take this medicine.'],['ever','đã từng','Have you ever been to Hue?'],['never','chưa bao giờ','I have never tried sushi.'],['better','tốt hơn','This one is better.'],['rest','nghỉ ngơi','You should rest.']],
+ sents:[['Ho Chi Minh City is bigger than Da Nang.','Thành phố Hồ Chí Minh lớn hơn Đà Nẵng.'],['This is the best restaurant in town.','Đây là nhà hàng ngon nhất thị trấn.'],['Have you ever been to Japan?','Bạn đã từng đến Nhật Bản chưa?'],['You should see a doctor.','Bạn nên đi khám bác sĩ.'],['I have to get up early tomorrow.','Ngày mai tôi phải dậy sớm.']],
+ dialog:{lines:[['A',"You don't look well. What's the matter?"],['B','I have a bad headache.'],['A','You should take some medicine and rest.'],['B',"I can't. I have to finish my homework first."]],
+  qs:[Q("What is B's problem?",['A headache','A cold','A broken arm'],'"I have a bad headache."'),Q('What does B have to do first?',['Finish homework','Go to work','Cook dinner'],'"I have to finish my homework first."')]},
+ read:{title:'City or countryside?',text:'My brother lives in the city, and I live in the countryside. The city is more exciting than my village. It has more shops, and the hospitals are better. But my village is quieter and cleaner, and the people are friendlier. My brother has never grown his own vegetables. I have never been stuck in traffic. We both think our home is the best place to live.',
+  qs:[Q('What is better in the city?',['The hospitals','The air','The vegetables'],'"…the hospitals are better."'),Q('What has the brother never done?',['Grown his own vegetables','Driven a car','Visited the village'],'"My brother has never grown his own vegetables."'),Q('What do they both think?',['Their own home is the best.','The city is the best.','They want to move.'],'Câu cuối đoạn.')]},
+ grammar:[Q('My village is ___ than the city.',['quieter','quiet','quietest'],'So sánh hơn: -er + than.'),Q('Have you ever ___ sushi?',['eaten','ate','eat'],'Hiện tại hoàn thành: have + V3.'),Q('You ___ drink more water.',['should','have','must to'],'Should + V nguyên mẫu.')],
+ write:{vi:'Tôi chưa bao giờ đến Hà Nội.',en:'I have never been to Hanoi.',free:'So sánh hai nơi bạn biết bằng 4 câu, dùng so sánh hơn và so sánh nhất.'},
+ speak:'Which do you prefer, the city or the countryside? Why?'},
+{id:'b1-s',level:'B1',title:'Telling stories',vi:'Kể chuyện',
+ words:[['suddenly','đột nhiên','Suddenly, the lights went out.'],['realise','nhận ra','I realised I was lost.'],['embarrassed','xấu hổ','I felt so embarrassed.'],['luckily','may mắn thay','Luckily, nobody was hurt.'],['accident','tai nạn','There was an accident.'],['memory','kỷ niệm','It is my favourite memory.'],['while','trong khi','It rained while we were walking.'],['eventually','cuối cùng','Eventually, we found the hotel.']],
+ sents:[['I was walking home when it started to rain.','Tôi đang đi bộ về nhà thì trời bắt đầu mưa.'],['When we arrived, the train had already left.','Khi chúng tôi đến, tàu đã rời đi rồi.'],['I used to play football every afternoon.','Tôi từng chơi bóng đá mỗi buổi chiều.'],['Suddenly, I realised I had left my phone at home.','Đột nhiên tôi nhận ra mình đã để quên điện thoại ở nhà.'],['Luckily, a stranger helped us find the way.','May mắn thay, một người lạ đã giúp chúng tôi tìm đường.']],
+ dialog:{lines:[['A',"You won't believe what happened to me yesterday."],['B','Go on, tell me.'],['A','I was giving a presentation when my phone started ringing. I had forgotten to turn it off.'],['B','Oh no! What did you do?'],['A','I apologised, and luckily everyone laughed.']],
+  qs:[Q('What was A doing when the phone rang?',['Giving a presentation','Driving','Having lunch'],'"I was giving a presentation when…"'),Q('How did people react?',['They laughed.','They were angry.','They left the room.'],'"…luckily everyone laughed."')]},
+ read:{title:'The wrong bus',text:"Last summer I was travelling alone in Thailand. One evening I got on a bus that I thought was going to my hotel. I was listening to music and didn't notice the streets were getting darker. When I finally looked up, we had left the city. I felt nervous because I couldn't speak Thai. Luckily, an old woman understood my problem. She spoke to the driver, who stopped the bus and called a taxi for me. I used to be afraid of travelling alone, but that night taught me that people are usually kind.",
+  qs:[Q("Why didn't the writer notice the mistake?",['The writer was listening to music.','The writer was asleep.','The writer was reading a map.'],'"I was listening to music and didn\'t notice…"'),Q('Who helped the writer?',['An old woman and the driver','A police officer','A hotel worker'],'Bà cụ nói với tài xế, tài xế gọi taxi.'),Q('What did the writer learn?',['People are usually kind.','Never travel alone.','Buses are dangerous.'],'Câu cuối đoạn.')]},
+ grammar:[Q('I ___ dinner when the phone rang.',['was cooking','cooked','have cooked'],'Hành động đang diễn ra thì bị cắt ngang: quá khứ tiếp diễn.'),Q('When we arrived, the film ___ already started.',['had','has','was'],'Việc xảy ra trước một việc khác trong quá khứ: quá khứ hoàn thành.'),Q('I ___ live in Hue, but now I live in Hanoi.',['used to','use to','was used to'],'Used to + V: thói quen, tình trạng trong quá khứ.')],
+ write:{vi:'Tôi đang ngủ thì điện thoại reo.',en:'I was sleeping when the phone rang.',free:'Kể một chuyện đáng nhớ đã xảy ra với bạn (5–6 câu), dùng quá khứ đơn và quá khứ tiếp diễn.'},
+ speak:'Tell me about a time when something surprising happened to you.'},
+{id:'b1-w',level:'B1',title:'The world around us',vi:'Thế giới quanh ta',
+ words:[['culture','văn hóa','I love Japanese culture.'],['tradition','truyền thống','It is an old tradition.'],['pollution','ô nhiễm','Air pollution is a problem.'],['recycle','tái chế','We recycle paper.'],['tourist','du khách','Tourists love this beach.'],['local','địa phương','Try the local food.'],['protect','bảo vệ','We must protect forests.'],['festival','lễ hội','The festival is in spring.']],
+ sents:[['This temple was built over five hundred years ago.','Ngôi đền này được xây dựng hơn năm trăm năm trước.'],['She said that she loved Vietnamese food.','Cô ấy nói rằng cô ấy thích đồ ăn Việt Nam.'],['I enjoy trying local dishes when I travel.','Tôi thích thử các món địa phương khi đi du lịch.'],['Plastic bags are not allowed in the national park.','Túi nhựa không được phép mang vào vườn quốc gia.'],['We decided to visit the festival next year.','Chúng tôi quyết định đi lễ hội vào năm sau.']],
+ dialog:{lines:[['A','How was your trip to Hoi An?'],['B',"Amazing. The old town is protected, so cars aren't allowed in the centre."],['A','Did you try the local food?'],['B','Of course. The guide told us that cao lau is only made there.']],
+  qs:[Q('Why are there no cars in the centre?',['The old town is protected.','The roads are closed for repairs.','There was a festival.'],'"The old town is protected, so cars aren\'t allowed…"'),Q('What did the guide say about cao lau?',['It is only made in Hoi An.','It is too spicy.','It comes from Hue.'],'"…cao lau is only made there."')]},
+ read:{title:'Too many visitors?',text:'Tourism brings money and jobs, but it can also damage the places people love. In some famous towns, so many tourists arrive every day that local people cannot afford to live in the centre any more. Beaches are closed for months so that nature can recover. Some cities have started to limit the number of visitors or ask them to pay a small tax. Tourists are also encouraged to travel in the low season and to spend money in local shops. Travelling is a wonderful thing, but it should be done with care.',
+  qs:[Q('What problem do local people face in some towns?',['They cannot afford to live in the centre.','There are no jobs.','There are no tourists.'],'"…local people cannot afford to live in the centre any more."'),Q('Why are some beaches closed?',['So that nature can recover','To build hotels','Because of bad weather'],'"…so that nature can recover."'),Q('What are tourists encouraged to do?',['Travel in the low season','Stay at home','Bring their own food'],'"…encouraged to travel in the low season…"')]},
+ grammar:[Q('This bridge ___ in 1900.',['was built','built','has built'],'Bị động quá khứ: was + V3.'),Q('He said he ___ tired.',['was','is','be'],'Câu tường thuật: lùi thì.'),Q('I enjoy ___ new places.',['visiting','to visit','visit'],'Enjoy + V-ing.')],
+ write:{vi:'Món này được làm từ gạo.',en:'This dish is made from rice.',free:'Giới thiệu một lễ hội hoặc địa điểm ở Việt Nam cho bạn bè nước ngoài (5–6 câu).'},
+ speak:'Describe a place in your country that tourists should visit.'},
+{id:'b2-h',level:'B2',title:'What if',vi:'Giả định và tiếc nuối',
+ words:[['regret','hối tiếc','I regret not studying harder.'],['opportunity','cơ hội','It was a great opportunity.'],['decision','quyết định','It was a hard decision.'],['hesitate','do dự',"Don't hesitate to ask."],['consequence','hậu quả','Think about the consequences.'],['hindsight','sự nhìn lại sau khi việc đã rồi','In hindsight, I was wrong.'],['turn down','từ chối','She turned down the offer.'],['worthwhile','đáng giá','The effort was worthwhile.']],
+ sents:[['If I had studied harder, I would have passed the exam.','Nếu tôi học chăm hơn thì tôi đã đỗ kỳ thi.'],['I wish I had taken that job in Singapore.','Ước gì tôi đã nhận công việc đó ở Singapore.'],['You should have told me about the problem earlier.','Lẽ ra bạn nên nói với tôi về vấn đề đó sớm hơn.'],['If she had not moved abroad, she would be a doctor now.','Nếu cô ấy không ra nước ngoài thì giờ cô ấy đã là bác sĩ.'],['In hindsight, turning down the offer was a mistake.','Nhìn lại thì từ chối lời đề nghị đó là một sai lầm.']],
+ dialog:{lines:[['A','Do you ever regret leaving your old company?'],['B','Sometimes. If I had stayed, I would probably be a manager by now.'],['A',"But you wouldn't have started your own business."],['B','Exactly. It was risky, but I think it was worthwhile.']],
+  qs:[Q('What would B probably be if B had stayed?',['A manager','A teacher','Unemployed'],'"…I would probably be a manager by now."'),Q('How does B feel about the decision overall?',['It was worthwhile.','It was a terrible mistake.','B has no opinion.'],'"…I think it was worthwhile."')]},
+ read:{title:'The road not taken',text:'Psychologists who study regret have described a curious pattern. In the short term, people tend to regret things they did: the angry email, the expensive purchase. Over a lifetime, however, the regrets that stay with us are mostly about things we failed to do, such as the language we never learned or the friend we lost touch with. One explanation is that a mistake can be repaired or at least explained, whereas a missed opportunity leaves us free to imagine a perfect outcome. If this is true, the lesson is not to act carelessly but to recognise that doing nothing is also a choice, and it has consequences of its own.',
+  qs:[Q('What do people tend to regret in the short term?',['Things they did','Things they did not do','Nothing at all'],'"In the short term, people tend to regret things they did."'),Q('Why do missed opportunities stay with us?',['We imagine a perfect outcome.','We quickly forget them.','Other people remind us.'],'"…leaves us free to imagine a perfect outcome."'),Q('What is the lesson?',['Doing nothing is also a choice.','Always act quickly.','Never take risks.'],'Câu cuối đoạn.')]},
+ grammar:[Q('If I ___ about the traffic, I would have left earlier.',['had known','knew','would know'],'Điều kiện loại 3: If + had + V3.'),Q('I wish I ___ more when I was young.',['had travelled','travelled','would travel'],'Wish về quá khứ: had + V3.'),Q('You ___ have called me. I was worried!',['should','must','would'],'Should have + V3: lẽ ra nên làm.')],
+ write:{vi:'Lẽ ra tôi nên học tiếng Anh sớm hơn.',en:'I should have started learning English earlier.',free:'Viết về một quyết định bạn sẽ làm khác đi nếu được chọn lại (5–6 câu, dùng điều kiện loại 3).'},
+ speak:'Is there a decision you would change if you could go back? What would have happened?'},
+{id:'b2-p',level:'B2',title:'At work',vi:'Giao tiếp chuyên nghiệp',
+ words:[['agenda','chương trình họp','What is on the agenda?'],['negotiate','đàm phán','We negotiated a better price.'],['proposal','đề xuất','I read your proposal.'],['postpone','hoãn lại','The meeting was postponed.'],['clarify','làm rõ','Could you clarify that point?'],['compromise','thỏa hiệp','We reached a compromise.'],['follow up','liên hệ lại, theo tiếp','I will follow up by email.'],['feedback','phản hồi','Thanks for your feedback.']],
+ sents:[['I was wondering if we could postpone the meeting until Friday.','Tôi đang tự hỏi liệu chúng ta có thể hoãn cuộc họp đến thứ Sáu không.'],['She suggested moving the deadline to next month.','Cô ấy đề nghị dời hạn chót sang tháng sau.'],['Could you clarify what you mean by flexible hours?','Bạn có thể làm rõ ý bạn về giờ làm linh hoạt không?'],['He apologised for sending the report so late.','Anh ấy xin lỗi vì đã gửi báo cáo quá muộn.'],['I will follow up with a summary after the call.','Tôi sẽ gửi bản tóm tắt sau cuộc gọi.']],
+ dialog:{lines:[['A','Thanks for joining. Shall we go through the proposal?'],['B',"Yes, although I'm afraid the price is higher than we expected."],['A','I see. Would you be open to a longer contract in exchange for a discount?'],['B','That might work. Let me check with my team and get back to you by Thursday.']],
+  qs:[Q("What is B's concern?",['The price is too high.','The contract is too long.','The product is late.'],'"…the price is higher than we expected."'),Q('What does A offer?',['A discount for a longer contract','Free delivery','A shorter contract'],'"…a longer contract in exchange for a discount?"')]},
+ read:{title:'Emails that get answers',text:"Most professionals receive more email than they can read carefully, so a message that respects the reader's time is far more likely to get a reply. Start with the purpose: say what you need in the first two lines rather than hiding it at the end. Keep to one topic, and if you are asking for something, make the request specific and give a deadline. Tone matters as well. Phrases such as I was wondering if, or Would it be possible to, soften a request without making it weaker. Finally, read the message once from the other person's point of view before sending it. The few seconds this takes can prevent days of confusion.",
+  qs:[Q('Where should the purpose of an email go?',['In the first two lines','At the end','Only in the subject'],'"…say what you need in the first two lines…"'),Q('What makes a request effective?',['Being specific and giving a deadline','Being very long','Using capital letters'],'"…make the request specific and give a deadline."'),Q('What should you do before sending?',["Read it from the reader's point of view.",'Send it to your manager first.','Add more detail.'],'Câu gần cuối đoạn.')]},
+ grammar:[Q('She suggested ___ the meeting.',['postponing','to postpone','postpone'],'Suggest + V-ing.'),Q('I was wondering if you ___ send me the file.',['could','can to','will to'],'Cách hỏi lịch sự: I was wondering if you could…'),Q('He apologised ___ being late.',['for','about','of'],'Apologise for + V-ing.')],
+ write:{vi:'Tôi viết thư này để hỏi về tiến độ của dự án.',en:'I am writing to ask about the progress of the project.',free:'Viết một email trang trọng xin dời cuộc họp sang tuần sau và nêu lý do (6–7 câu).'},
+ speak:'How would you politely disagree with your manager in a meeting?'},
+{id:'c1-a',level:'C1',title:'Academic English',vi:'Tiếng Anh học thuật',
+ words:[['hypothesis','giả thuyết','The data supports the hypothesis.'],['correlation','mối tương quan','There is a strong correlation.'],['arguably','có thể cho rằng','It is arguably his best work.'],['findings','kết quả nghiên cứu','The findings were surprising.'],['methodology','phương pháp nghiên cứu','The methodology was sound.'],['imply','hàm ý','The results imply a link.'],['substantial','đáng kể','There was a substantial increase.'],['replicate','lặp lại (một nghiên cứu)','Others failed to replicate the study.']],
+ sents:[['The findings suggest that sleep may play a role in memory.','Kết quả cho thấy giấc ngủ có thể đóng vai trò trong trí nhớ.'],['A correlation between the two factors does not imply causation.','Mối tương quan giữa hai yếu tố không hàm ý quan hệ nhân quả.'],['The rapid growth of cities has led to a substantial rise in demand.','Sự phát triển nhanh của các thành phố đã dẫn đến mức tăng đáng kể về nhu cầu.'],['It could be argued that the sample was too small.','Có thể lập luận rằng mẫu nghiên cứu quá nhỏ.'],['Further research is needed before firm conclusions can be drawn.','Cần nghiên cứu thêm trước khi có thể rút ra kết luận chắc chắn.']],
+ dialog:{lines:[['A','Did you find the paper convincing?'],['B','The methodology seemed sound, but the sample was tiny.'],['A',"So you wouldn't generalise from it?"],['B',"Not yet. I'd want to see it replicated first."]],
+  qs:[Q("What is B's reservation about the paper?",['The sample was very small.','The method was wrong.','The paper was too long.'],'"…but the sample was tiny."'),Q('What does B want before generalising?',['The study to be replicated','A longer paper','A different author'],'"I\'d want to see it replicated first."')]},
+ read:{title:'Correlation and cause',text:'Towns with more firefighters tend to suffer more fire damage, yet no one would conclude that firefighters cause fires. Both figures simply reflect the size of the town. The example is deliberately absurd, but the same error appears in subtler forms. A study may report that people who eat breakfast perform better at work; it does not follow that breakfast is responsible, since such people may also sleep longer or earn more. Careful researchers therefore control for other factors, or, where possible, run experiments in which only one condition is changed. Readers, for their part, would do well to ask of any striking claim what else might explain the pattern.',
+  qs:[Q('Why do towns with more firefighters have more fire damage?',['Both reflect the size of the town.','Firefighters cause fires.','Small towns report less.'],'"Both figures simply reflect the size of the town."'),Q('What is the problem with the breakfast example?',['Other factors may explain the result.','The study is too old.','Nobody eats breakfast.'],'"…such people may also sleep longer or earn more."'),Q('What should readers ask about a striking claim?',['What else might explain the pattern','Who paid for the study','How long the study was'],'Câu cuối đoạn.')]},
+ grammar:[Q('The results ___ that further study is required.',['suggest','are suggesting','suggests'],'Văn học thuật dùng hiện tại đơn; results là số nhiều.'),Q('It ___ be argued that the data is incomplete.',['could','must to','ought'],'It could be argued that…: cách nói dè dặt.'),Q('___ of new technology has transformed the industry.',['The introduction','Introducing of','To introduce'],'Danh hóa: the introduction of…')],
+ write:{vi:'Kết quả cho thấy có mối liên hệ giữa giấc ngủ và trí nhớ.',en:'The findings suggest a link between sleep and memory.',free:'Tóm tắt một nghiên cứu hoặc bài báo bạn từng đọc và nêu một hạn chế của nó (6–8 câu, giọng học thuật).'},
+ speak:'Why is it risky to draw conclusions from a single study?'},
+{id:'c1-p',level:'C1',title:'Persuasion',vi:'Thuyết phục',
+ words:[['persuasive','có sức thuyết phục','It was a persuasive speech.'],['rhetoric','thuật hùng biện','His rhetoric moved the crowd.'],['concede','thừa nhận, nhượng bộ','I concede that point.'],['stance','lập trường','What is your stance?'],['credibility','uy tín','He lost his credibility.'],['appeal to','đánh vào, kêu gọi','The advert appeals to fear.'],['rebut','bác bỏ','She rebutted every objection.'],['common ground','điểm chung','Let us find common ground.']],
+ sents:[['Not only did she win the argument, but she also won their trust.','Cô ấy không chỉ thắng cuộc tranh luận mà còn giành được lòng tin của họ.'],['While I take your point, I would question the underlying assumption.','Dù tôi hiểu ý bạn, tôi vẫn nghi ngờ giả định đằng sau.'],['What we need is not more data but better judgement.','Điều chúng ta cần không phải là thêm dữ liệu mà là phán đoán tốt hơn.'],['A good negotiator looks for common ground before making demands.','Người đàm phán giỏi tìm điểm chung trước khi đưa ra yêu cầu.'],['Having conceded the minor point, he pressed the major one.','Sau khi nhượng bộ điểm nhỏ, anh ấy dồn sức vào điểm chính.']],
+ dialog:{lines:[['A',"Your pitch was strong, but why did you admit the product's weakness up front?"],['B','Because they would have found it anyway. Conceding it early builds credibility.'],['A',"Didn't that undermine your case?"],['B','On the contrary. Once they trusted me, the rest was far easier to sell.']],
+  qs:[Q('Why did B mention the weakness early?',['To build credibility','By mistake','Because A asked'],'"Conceding it early builds credibility."'),Q('What was the effect?',['The audience trusted B more.','The pitch failed.','The audience left.'],'"Once they trusted me, the rest was far easier to sell."')]},
+ read:{title:'The oldest toolkit',text:'More than two thousand years ago, Aristotle described three ways of persuading an audience, and speechwriters still rely on them. The first is the character of the speaker: we believe people who seem honest and competent. The second is emotion, for an audience that feels nothing will do nothing. The third is the argument itself, the evidence and reasoning. What is striking is how rarely logic succeeds alone. A flawless case delivered by someone we distrust tends to fall flat, while a weaker one from a trusted voice often carries the day. The practical lesson for any presenter is uncomfortable but useful: before polishing your slides, ask why this audience should listen to you at all.',
+  qs:[Q("What are Aristotle's three means of persuasion?",['Character, emotion and argument','Voice, slides and timing','Facts, figures and stories'],'Ba ý được liệt kê lần lượt trong đoạn.'),Q('What does the text say about logic on its own?',['It rarely succeeds.','It always wins.','It is unnecessary.'],'"…how rarely logic succeeds alone."'),Q('What should a presenter ask first?',['Why the audience should listen to them','How many slides to use','How long to speak'],'Câu cuối đoạn.')]},
+ grammar:[Q('Not only ___ the vote, but she also changed minds.',['did she win','she won','she did win'],'Not only đứng đầu câu → đảo ngữ.'),Q('___ the first point, he moved on to the second.',['Having conceded','Conceded','To concede'],'Mệnh đề phân từ hoàn thành: Having + V3.'),Q('What we need ___ a clear plan.',['is','are','be'],'Câu chẻ What… is…')],
+ write:{vi:'Dù tôi hiểu quan điểm của bạn, tôi vẫn cho rằng kế hoạch này quá rủi ro.',en:'While I take your point, I still think this plan is too risky.',free:'Thuyết phục sếp cho nhóm bạn làm việc từ xa hai ngày mỗi tuần (6–8 câu, có nhượng bộ và phản bác).'},
+ speak:'Persuade me to learn a new language. Give your strongest argument.'}
+];
+const PLACEMENT=[
+ Q('She ___ a doctor.',['is','are','am']),Q('___ you like tea?',['Do','Are','Is']),
+ Q('I ___ TV when she called.',['was watching','watch','am watching']),Q("This is the ___ film I've ever seen.",['best','better','good']),
+ Q("I've lived here ___ 2019.",['since','for','from']),Q("If I ___ you, I'd take the job.",['were','am','will be']),
+ Q('By the time we arrived, the film ___.',['had started','has started','starts']),Q('I wish I ___ more time yesterday.',['had had','have','would have']),
+ Q('Hardly ___ sat down when the phone rang.',['had I','I had','did I']),Q('The plan was shelved ___ a lack of funding.',['owing to','despite','in case of'])
+];
+const SCEN=[
+ {id:'cafe',vi:'Gọi cà phê',role:'a friendly barista in a café',open:'Hi there! What can I get for you today?'},
+ {id:'hotel',vi:'Nhận phòng khách sạn',role:'a hotel receptionist checking a guest in',open:'Good evening, welcome. Do you have a reservation?'},
+ {id:'job',vi:'Phỏng vấn xin việc',role:'a hiring manager interviewing the learner for a job',open:'Thanks for coming in. Could you tell me a little about yourself?'},
+ {id:'way',vi:'Chỉ đường cho du khách',role:'a lost tourist in the learner\'s city asking for directions and tips',open:'Excuse me, sorry to bother you. Could you help me? I think I am lost.'},
+ {id:'chat',vi:'Tán gẫu với đồng nghiệp mới',role:'a new colleague making small talk on the first day',open:'Hey, I just started here this week. How long have you been working here?'}
+];
+
+/* ============ state ============ */
+const KEY='metro-english-v1';
+let st={v:1,level:'A1',placed:false,xp:0,skill:{l:0,s:0,r:0,w:0},days:{},done:{},srs:{},custom:[],checks:{},mins:30,remind:'20:00'};
+function adopt(d){ if(d&&typeof d==='object'&&typeof d.xp==='number'){ st=Object.assign({},st,d); st.skill=Object.assign({l:0,s:0,r:0,w:0},d.skill); for(const k of ['days','done','srs','checks'])st[k]=d[k]||{}; st.mins=+d.mins||30; st.remind=/^\d\d:\d\d$/.test(d.remind)?d.remind:'20:00'; st.custom=Array.isArray(d.custom)?d.custom:[]; if(!LV.includes(st.level))st.level='A1'; } }
+function loadLocal(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){ return null } }
+let dbRef=null,dbOk=false,dbTimer=null,dbBusy=false,dbDirty=false;
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(st)) }catch(e){} if(dbOk){ dbDirty=true; clearTimeout(dbTimer); dbTimer=setTimeout(pushDb,1500); } }
+async function pushDb(){ if(!dbOk||dbBusy||!dbDirty)return; dbBusy=true; dbDirty=false; try{ await dbRef.set({json:JSON.stringify(st),xp:st.xp,at:Date.now()}) }catch(e){} dbBusy=false; if(dbDirty)pushDb(); }
+const use=n=>{ try{ return window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null) }catch(e){ return Promise.resolve(null) } };
+async function initDb(){
+  try{
+    const [db,user]=await Promise.all([use('db'),use('user')]); if(!db||!user)return;
+    const id=await user.id(); if(!id)return;
+    dbRef=db.doc('data/users/'+id+'/progress');
+    const snap=await dbRef.get();
+    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
+    if(snap.exists){ const d=snap.data(); let remote=null; try{ remote=JSON.parse(d.json) }catch(e){} if(remote&&(remote.xp||0)>st.xp){ adopt(remote); try{ localStorage.setItem(KEY,JSON.stringify(st)) }catch(e){} if(!S)render(); } }
+    dbOk=true; if(st.xp>0){ dbDirty=true; pushDb(); }
+  }catch(e){}
+}
+function streak(){ let n=0; const d=new Date(); if(!st.days[dstr(d)])d.setDate(d.getDate()-1); while(st.days[dstr(d)]>0){ n++; d.setDate(d.getDate()-1) } return n }
+function addXp(skill,n){ st.xp+=n; st.skill[skill]=(st.skill[skill]||0)+n; st.days[today()]=(st.days[today()]||0)+n; save(); stats(); }
+const STAGE_UNIT={A1:['a1-0','a1-1','a1-2','a1-3'],A2:['a2-0','a2-1','a2-2','a2-3'],B1:['b1-1','b1-s','b1-2','b1-w'],B2:['b2-1','b2-h','b2-2','b2-p'],C1:['c1-1','c1-a','c1-2','c1-p']};
+const unitsOf=lv=>STAGE_UNIT[lv].map(id=>UNITS.find(u=>u.id===id)).filter(Boolean).concat(st.custom.filter(u=>u.level===lv));
+const findUnit=id=>UNITS.concat(st.custom).find(u=>u.id===id);
+const nextUnit=()=>{ const us=unitsOf(st.level); return us.find(u=>!(st.done[u.id]>=70))||us[Math.floor(Math.random()*us.length)] };
+const dueWords=()=>Object.entries(st.srs).filter(([,v])=>v.due<=today()).map(([en,v])=>[en,v.vi,v.ex]);
+
+/* ============ capabilities: voice, mic, AI ============ */
+const cap={}, capP={};
+function webMic(){ const R=window.SpeechRecognition||window.webkitSpeechRecognition; if(!R)return null; let rec=null; const h={};
+  return { onPartial:f=>{h.p=f}, onFinal:f=>{h.f=f}, onState:f=>{h.s=f},
+   start(){ return new Promise((res,rej)=>{ try{ rec=new R(); rec.lang='en-US'; rec.interimResults=true; rec.continuous=false;
+     rec.onstart=()=>{ h.s&&h.s({state:'listening'}); res() };
+     rec.onresult=e=>{ let fin='',part=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal)fin+=t; else part+=t } if(part&&h.p)h.p({text:part}); if(fin&&h.f)h.f({text:fin.trim()}) };
+     rec.onerror=e=>rej({code:/not-allowed/.test(e.error)?'not_granted':e.error});
+     rec.onend=()=>{ h.s&&h.s({state:'idle'}) };
+     rec.start(); }catch(e){ rej({code:'error'}) } }) },
+   stop(){ try{ rec&&rec.stop() }catch(e){} return Promise.resolve() } } }
+for(const n of ['tts','dictation','sample']) capP[n]=use(n).then(v=>{ if(n==='dictation'&&!v&&!AI)v=webMic(); cap[n]=v||null; if(n==='dictation'&&v)wireMic(v); return cap[n] });
+let audioFail=false;
+async function say(x,rate){
+  rate=rate||1; const lines=(typeof x==='string'?[{text:x}]:x);
+  if(cap.tts){
+    try{ await cap.tts.speak(lines.map(l=>{const o={text:l.text,language:'en',rate};if(l.voice)o.voice=l.voice;return o})); return true }
+    catch(e){ if(e&&e.code==='not_granted')cap.tts=null; else return true }
+  }
+  if('speechSynthesis' in window){ try{ speechSynthesis.cancel(); for(const l of lines){ const u=new SpeechSynthesisUtterance(l.text); u.lang='en-US'; u.rate=rate*.95; if(l.voice==='rounded')u.pitch=.75; speechSynthesis.speak(u) } return true }catch(e){} }
+  audioFail=true; return false;
+}
+function hush(){ try{ cap.tts&&cap.tts.stop() }catch(e){} try{ 'speechSynthesis' in window&&speechSynthesis.cancel() }catch(e){} if(micOn&&cap.dictation){ try{ cap.dictation.stop().catch(()=>{}) }catch(e){} } micCb=null; }
+let micCb=null,micOn=false;
+function wireMic(d){ try{
+  d.onPartial(({text})=>micCb&&micCb('partial',text));
+  d.onFinal(({text})=>micCb&&micCb('final',text));
+  d.onState(({state})=>{ micOn=state==='listening'; micCb&&micCb('state',state) });
+}catch(e){} }
+function micToggle(cb){ const d=cap.dictation; if(!d)return false;
+  if(micOn){ try{ d.stop().catch(()=>{}) }catch(e){} return true }
+  micCb=cb; try{ d.start().catch(e=>{ if(e&&e.code==='not_granted')cap.dictation=null; cb('error',e&&e.code) }) }catch(e){ cb('error') } return true }
+async function getSample(){ if(cap.sample!==undefined)return cap.sample; return Promise.race([capP.sample,new Promise(r=>setTimeout(()=>r(null),6000))]) }
+async function askJson(prompt){ const s=await getSample(); if(!s)return null;
+  try{ return await s.json(prompt,{cache:false}) }catch(e){ if(e&&e.code==='not_granted')cap.sample=null; return {error:(e&&e.code)||'error'} } }
+
+/* ============ exercise builders ============ */
+function others(list,cur,n){ return shuffle(list.filter(x=>x!==cur)).slice(0,n) }
+function mcq(skill,head,q,more){ return Object.assign({t:'mcq',skill,head,q:q.q,opts:shuffle(q.opts),a:q.a,why:q.why||''},more||{}) }
+function buildUnit(u){
+  const s=shuffle(u.sents), vis=u.sents.map(x=>x[1]), q=[];
+  const voices=['airy','rounded'], lines=u.dialog.lines.map(([sp,text])=>({text,voice:voices[sp==='A'?0:1],sp}));
+  q.push({t:'match',skill:'r',head:'Ghép từ với nghĩa',pairs:shuffle(u.words).slice(0,5)});
+  q.push({t:'mcq',skill:'l',head:'Nghe và chọn nghĩa đúng',audio:s[0][0],q:'',opts:shuffle([s[0][1],...others(vis,s[0][1],2)]),a:s[0][1],why:s[0][0]});
+  q.push({t:'order',skill:'w',head:'Xếp thành câu tiếng Anh',text:s[1][0],vi:s[1][1]});
+  q.push({t:'speak',skill:'s',head:'Đọc to câu này',text:s[2][0],vi:s[2][1]});
+  q.push(mcq('w','Chọn từ đúng',u.grammar[0]));
+  q.push({t:'dict',skill:'l',head:'Nghe và gõ lại',text:s[3][0],vi:s[3][1]});
+  u.read.qs.forEach(x=>q.push(mcq('r','Đọc và trả lời',x,{passage:u.read})));
+  u.dialog.qs.forEach((x,i)=>q.push(mcq('l','Nghe hội thoại',x,{audio:lines,auto:i===0})));
+  q.push({t:'speak',skill:'s',head:'Đọc to câu này',text:s[4][0],vi:s[4][1]});
+  q.push(mcq('w','Chọn từ đúng',u.grammar[1]));
+  q.push({t:'write',skill:'w',head:'Dịch sang tiếng Anh',prompt:u.write.vi,task:'Translate this Vietnamese sentence into English: "'+u.write.vi+'"',model:u.write.en,level:u.level});
+  q.push({t:'write',skill:'s',head:'Trả lời thành tiếng',prompt:u.speak,task:'Answer this question in spoken English (transcribed speech, ignore punctuation): "'+u.speak+'"',mic:true,level:u.level,en:true});
+  q.push({t:'order',skill:'w',head:'Xếp thành câu tiếng Anh',text:s[0][0],vi:s[0][1]});
+  if(u.grammar[2])q.push(mcq('w','Chọn từ đúng',u.grammar[2]));
+  q.push({t:'write',skill:'w',head:'Viết tự do',prompt:u.write.free,task:'Writing task (given in Vietnamese): "'+u.write.free+'"',level:u.level,long:true});
+  return q;
+}
+function learnWords(u){ for(const [en,vi,ex] of u.words) if(!st.srs[en]) st.srs[en]={vi,ex,box:0,due:today()}; save(); }
+function startUnit(id){ const u=findUnit(id); if(!u)return; learnWords(u); startSession(u.title,buildUnit(u),{unitId:u.id}); }
+function startQuick(){ const u=nextUnit(); learnWords(u); const all=buildUnit(u), pick=[];
+  for(const k of ['r','l','s','w']) pick.push(...shuffle(all.filter(e=>e.skill===k&&!e.long)).slice(0,2));
+  startSession('Chuyến nhanh · '+u.title,pick,{}); }
+function startSkill(k){ let all=[]; for(const u of unitsOf(st.level)){ learnWords(u); all=all.concat(buildUnit(u).filter(e=>e.skill===k)) }
+  startSession('Tuyến '+SK[k],shuffle(all).slice(0,8),{}); }
+function startReview(){ const due=shuffle(dueWords()).slice(0,12); if(!due.length)return;
+  startSession('Ôn từ',due.map(w=>({t:'flash',skill:'r',head:'Bạn còn nhớ từ này không?',w})),{}); }
+function startMatch(){ const ws=shuffle(Object.entries(st.srs).map(([en,v])=>[en,v.vi,v.ex])); if(ws.length<5)return; const q=[];
+  for(let i=0;i+5<=ws.length&&q.length<3;i+=5) q.push({t:'match',skill:'r',head:'Ghép từ với nghĩa',pairs:ws.slice(i,i+5)});
+  startSession('Ghép cặp',q,{}); }
+function startPlacement(){ startSession('Xếp lớp',PLACEMENT.map(x=>Object.assign(mcq('r','Chọn đáp án đúng',x),{noRetry:true})),{placement:true}); }
+
+/* ============ player ============ */
+let S=null;
+function startSession(title,queue,opt){ if(!queue.length)return;
+  S=Object.assign({title,queue,i:0,xp:0,right:0,n:0,combo:0,best:0,first:queue.length},opt||{});
+  $('#player').hidden=false; document.body.style.overflow='hidden'; showEx(); }
+function closeSession(){ hush(); S=null; $('#player').hidden=true; document.body.style.overflow=''; render(); }
+function showEx(){ hush(); const ex=S.queue[S.i]; ex.fin=false;
+  $('#pbar').style.width=(S.i/S.queue.length*100)+'%';
+  $('#combo').textContent=S.combo>1?'×'+S.combo+' combo':'';
+  const fb=$('#fb'); fb.hidden=true; fb.className='';
+  const st_=$('#stage'); st_.scrollTop=0;
+  st_.innerHTML='<p class="tag" style="--c:var(--'+ex.skill+')">'+SK[ex.skill]+' · '+esc(ex.head)+(ex.retry?' · làm lại':'')+'</p><div id="exb" style="display:grid;gap:16px"></div>';
+  EX[ex.t](ex,$('#exb'),(ok,info)=>finish(ex,ok,info||{})); }
+function finish(ex,ok,info){ if(ex.fin)return; ex.fin=true; hush();
+  if(!ex.retry){ S.n++; if(ok)S.right++ }
+  let gain=0;
+  if(ok){ S.combo++; S.best=Math.max(S.best,S.combo); gain=(ex.retry?5:10)+Math.min(S.combo-1,4)*2; S.xp+=gain; addXp(ex.skill,gain) }
+  else{ S.combo=0; if(!ex.retry&&!ex.noRetry&&!info.noRetry) S.queue.push(Object.assign({},ex,{retry:true,auto:true})) }
+  $('#combo').textContent=S.combo>1?'×'+S.combo+' combo':'';
+  const fb=$('#fb'); fb.className=ok?'ok':'bad'; fb.hidden=false;
+  $('#fbtx').innerHTML='<h3 class="pop">'+(ok?(info.title||'Chính xác!')+' +'+gain+' XP':(info.title||'Chưa đúng'))+'</h3>'+(info.html||'');
+  $('#next').focus(); }
+function nextEx(){ if(!S)return; S.i++; if(S.i>=S.queue.length)endSession(); else showEx(); }
+function endSession(){ hush(); $('#pbar').style.width='100%'; $('#fb').hidden=true; $('#combo').textContent='';
+  const acc=S.n?Math.round(S.right/S.n*100):100; let extra='';
+  if(S.unitId){ st.done[S.unitId]=Math.max(st.done[S.unitId]||0,acc); save();
+    const us=unitsOf(st.level), i=LV.indexOf(st.level);
+    if(us.every(u=>st.done[u.id]>=70)&&i<LV.length-1) extra='<p>Bạn đã xong mọi bài ở ga '+st.level+'. <button class="btn sm" id="lvup">Lên ga '+LV[i+1]+'</button></p>'; }
+  if(S.placement){ const lv=LV[Math.min(4,Math.floor(S.right/2.01))]; st.level=lv; st.placed=true; save();
+    extra='<p>Ga xuất phát của bạn: <b>'+lv+' · '+LEVELS[lv].name+'</b>. Bạn đổi được bất cứ lúc nào ở mục Lộ trình.</p>'; }
+  $('#stage').innerHTML='<div class="end"><p class="eyebrow">'+esc(S.title)+'</p><h2 class="pop">'+(acc>=80?'Tới ga an toàn!':'Xong một chặng!')+'</h2>'+
+   '<div class="big"><div><b>+'+S.xp+'</b><span class="muted">XP</span></div><div><b>'+acc+'%</b><span class="muted">chính xác</span></div><div><b>×'+S.best+'</b><span class="muted">combo dài nhất</span></div></div>'+
+   extra+'<p class="muted">Chuỗi hiện tại: '+streak()+' ngày</p><button class="btn" id="home">Về trang chính</button></div>';
+  $('#home').onclick=closeSession; const up=$('#lvup'); if(up)up.onclick=()=>{ st.level=LV[LV.indexOf(st.level)+1]; save(); closeSession() };
+  $('#home').focus(); }
+$('#next').onclick=nextEx; $('#quit').onclick=closeSession;
+document.addEventListener('keydown',e=>{ if(!S)return; const t=e.target.tagName;
+  if(e.key==='Enter'&&!$('#fb').hidden&&t!=='TEXTAREA'){ e.preventDefault(); nextEx(); return }
+  if(t==='INPUT'||t==='TEXTAREA')return;
+  if(/^[1-4]$/.test(e.key)){ const b=$$('#exb .opt')[+e.key-1]; if(b&&!b.disabled)b.click() } });
+
+function audioBar(){ return '<div class="audio"><button class="play" data-a="1" aria-label="Nghe">'+ICON.spk+'</button><button class="btn ghost sm" data-a="0.75">Chậm 0.75×</button><button class="btn ghost sm" data-a="show">Hiện lời</button></div><div class="script" hidden></div>' }
+function wireAudio(el,audio,auto){ const txt=typeof audio==='string'?audio:audio.map(l=>l.sp+': '+l.text).join('\n'); const sc=$('.script',el);
+  const reveal=()=>{ sc.textContent=txt; sc.hidden=false };
+  const play=async r=>{ const ok=await say(audio,r); if(!ok)reveal() };
+  $$('[data-a]',el).forEach(b=>b.onclick=()=>b.dataset.a==='show'?reveal():play(+b.dataset.a));
+  if(auto!==false)play(1); return reveal; }
+function diffHtml(expect,got){ const g=norm(got).split(' '); const pool=g.slice();
+  return expect.split(' ').map(w=>{ const i=pool.indexOf(norm(w)); if(i>=0){pool.splice(i,1);return '<span class="hit">'+esc(w)+'</span>'} return '<span class="miss">'+esc(w)+'</span>' }).join(' ') }
+function ratio(expect,got){ const e=norm(expect).split(' '), pool=norm(got).split(' '); let h=0; for(const w of e){ const i=pool.indexOf(w); if(i>=0){h++;pool.splice(i,1)} } return h/e.length }
+
+const EX={
+ mcq(ex,el,done){ let h='';
+  if(ex.passage) h+='<article class="passage"><h3>'+esc(ex.passage.title)+'</h3><p>'+ex.passage.text.split(' ').map(w=>'<span class="wd">'+esc(w)+'</span>').join(' ')+'</p><div class="look">Chạm vào một từ để nghe phát âm.</div></article>';
+  if(ex.audio) h+=audioBar();
+  if(ex.q) h+='<p class="q">'+esc(ex.q)+'</p>';
+  h+='<div class="opts">'+ex.opts.map((o,i)=>'<button class="opt"><b>'+(i+1)+'</b><span>'+esc(o)+'</span></button>').join('')+'</div>';
+  el.innerHTML=h; let reveal=null; if(ex.audio)reveal=wireAudio(el,ex.audio,ex.auto);
+  if(ex.passage) wirePassage(el,ex.passage.text);
+  $$('.opt',el).forEach((b,i)=>b.onclick=()=>{ const ok=ex.opts[i]===ex.a; $$('.opt',el).forEach((x,j)=>{ x.disabled=true; if(ex.opts[j]===ex.a)x.classList.add('ok') }); if(!ok)b.classList.add('bad'); if(reveal)reveal();
+   done(ok,{html:(ok?'':'<p>Đáp án: <b>'+esc(ex.a)+'</b></p>')+(ex.why?'<p>'+esc(ex.why)+'</p>':'')}) }); },
+ dict(ex,el,done){ el.innerHTML=audioBar()+'<input class="field" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ câu bạn nghe được"><div class="row"><button class="btn" id="chk">Kiểm tra</button></div>';
+  wireAudio(el,ex.text); const inp=$('#ans',el);
+  const go=()=>{ if(!inp.value.trim())return; inp.disabled=true; $('#chk',el).disabled=true; const ok=norm(inp.value)===norm(ex.text)||ratio(ex.text,inp.value)>=.9&&Math.abs(norm(inp.value).split(' ').length-norm(ex.text).split(' ').length)<1;
+   done(ok,{html:'<p class="say" style="font-size:19px">'+diffHtml(ex.text,inp.value)+'</p><p>'+esc(ex.vi)+'</p>'}) };
+  $('#chk',el).onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!inp.disabled){ e.preventDefault(); e.stopPropagation(); go() } }; },
+ order(ex,el,done){ const words=ex.text.split(' '); let pool=shuffle(words.map((w,i)=>({w,i}))); if(pool.map(x=>x.w).join(' ')===ex.text)pool.reverse(); let ans=[];
+  el.innerHTML='<p class="q">'+esc(ex.vi)+'</p><div class="tiles ans" id="ta" aria-label="Câu của bạn"></div><div class="tiles" id="tp"></div><div class="row"><button class="btn" id="chk" disabled>Kiểm tra</button></div>';
+  const draw=()=>{ $('#ta',el).innerHTML=ans.map((x,k)=>'<button class="tile" data-k="'+k+'">'+esc(x.w)+'</button>').join('');
+   $('#tp',el).innerHTML=pool.map((x,k)=>'<button class="tile" data-k="'+k+'">'+esc(x.w)+'</button>').join(''); $('#chk',el).disabled=!ans.length;
+   $$('#tp .tile',el).forEach(b=>b.onclick=()=>{ ans.push(pool.splice(+b.dataset.k,1)[0]); draw() });
+   $$('#ta .tile',el).forEach(b=>b.onclick=()=>{ pool.push(ans.splice(+b.dataset.k,1)[0]); draw() }) };
+  draw(); $('#chk',el).onclick=()=>{ const got=ans.map(x=>x.w).join(' '); const ok=norm(got)===norm(ex.text); $$('.tile',el).forEach(b=>b.disabled=true); $('#chk',el).disabled=true;
+   if(ok)say(ex.text); done(ok,{html:ok?'':'<p>Đáp án: <b>'+esc(ex.text)+'</b></p>'}) }; },
+ speak(ex,el,done){ const words=ex.text.split(' '); let heard='';
+  el.innerHTML='<p class="say" id="say">'+words.map(w=>'<span>'+esc(w)+'</span>').join(' ')+'</p><p class="muted">'+esc(ex.vi)+'</p>'+
+   '<div class="audio"><button class="mic" id="mic" aria-label="Bật micro và đọc">'+ICON.mic+'</button><button class="btn ghost sm" id="hear">Nghe mẫu</button><button class="btn ghost sm" id="slow">Chậm</button></div>'+
+   '<p class="heard" id="heard">Bấm micro rồi đọc to câu trên. Hãy bắt chước ngữ điệu của mẫu.</p><div class="row" id="self"><span class="small muted">Không dùng micro?</span><button class="btn ghost sm" data-s="1">Mình đọc ổn</button><button class="btn ghost sm" data-s="0">Cần luyện thêm</button></div>';
+  $('#hear',el).onclick=()=>say(ex.text); $('#slow',el).onclick=()=>say(ex.text,.75);
+  $$('[data-s]',el).forEach(b=>b.onclick=()=>done(b.dataset.s==='1',{noRetry:true,title:b.dataset.s==='1'?'Tốt lắm!':'Nghe mẫu thêm vài lần nhé',html:'<p>Mẹo: nghe mẫu, rồi đọc đuổi theo ngay sau đó (shadowing).</p>'}));
+  const judge=final=>{ const r=ratio(ex.text,heard); $('#say',el).innerHTML=diffHtml(ex.text,heard);
+   if(r>=.75) done(true,{title:r===1?'Rõ từng từ!':'Nghe được rồi!',html:'<p>Máy nghe được '+Math.round(r*100)+'% số từ.</p>'});
+   else if(final) done(false,{html:'<p>Máy nghe được: “'+esc(heard)+'”. Các từ gạch đỏ chưa rõ, hãy nghe mẫu rồi thử lại.</p>'}) };
+  const mic=$('#mic',el);
+  mic.onclick=()=>{ hush(); heard=''; const okk=micToggle((ev,t)=>{ if(ex.fin)return;
+    if(ev==='partial') $('#heard',el).textContent=heard+' '+t;
+    else if(ev==='final'){ heard=(heard+' '+t).trim(); $('#heard',el).textContent=heard; if(ratio(ex.text,heard)>=.75){ try{cap.dictation.stop().catch(()=>{})}catch(e){} judge(false) } }
+    else if(ev==='state'){ mic.classList.toggle('on',t==='listening'); if(t==='idle'&&heard)judge(true) }
+    else if(ev==='error'){ mic.classList.remove('on'); $('#heard',el).textContent='Chưa bật được micro. Bạn có thể tự chấm bằng hai nút bên dưới.' } });
+   if(!okk) $('#heard',el).textContent='Micro chưa dùng được trong cửa sổ này. Hãy nghe mẫu, đọc to hai lần rồi tự chấm bên dưới.'; }; },
+ match(ex,el,done){ const L=ex.pairs.map(p=>p[0]), R=shuffle(ex.pairs.map(p=>p[1])); let sel=null,left=L.length,miss=0;
+  el.innerHTML='<div class="pairs"><div>'+L.map((w,i)=>'<button class="pair" data-l="'+i+'">'+esc(w)+'</button>').join('')+'</div><div>'+R.map((w,i)=>'<button class="pair" data-r="'+i+'">'+esc(w)+'</button>').join('')+'</div></div>';
+  $$('[data-l]',el).forEach(b=>b.onclick=()=>{ $$('[data-l]',el).forEach(x=>x.classList.remove('sel')); sel=b; b.classList.add('sel'); say(L[+b.dataset.l]) });
+  $$('[data-r]',el).forEach(b=>b.onclick=()=>{ if(!sel)return; const p=ex.pairs[+sel.dataset.l];
+   if(p[1]===R[+b.dataset.r]){ for(const x of [sel,b]){ x.classList.remove('sel'); x.classList.add('done'); x.disabled=true } sel=null; left--; if(!left)done(miss<=1,{title:miss<=1?'Ghép gọn!':'Sai hơi nhiều',html:miss?'<p>Số lần ghép nhầm: '+miss+'</p>':''}) }
+   else{ miss++; b.classList.add('miss'); setTimeout(()=>b.classList.remove('miss'),450) } }); },
+ flash(ex,el,done){ const [en,vi,exm]=ex.w;
+  el.innerHTML='<div class="flash"><div class="en">'+esc(en)+'</div><button class="btn ghost sm" id="hear">Nghe</button><div id="back" hidden><p style="font-size:20px"><b>'+esc(vi)+'</b></p><p class="muted">'+esc(exm||'')+'</p></div></div><div class="row" id="acts"><button class="btn" id="flip">Lật thẻ</button></div>';
+  $('#hear',el).onclick=()=>say(en); say(en);
+  $('#flip',el).onclick=()=>{ $('#back',el).hidden=false; if(exm)say(exm); $('#acts',el).innerHTML='<button class="btn ghost" data-k="0">Chưa nhớ</button><button class="btn" data-k="1">Nhớ rồi</button>';
+   $$('[data-k]',el).forEach(b=>b.onclick=()=>{ const ok=b.dataset.k==='1', c=st.srs[en]; if(c){ c.box=ok?Math.min(5,c.box+1):0; c.due=ok?plusDays([1,1,3,7,16,30][c.box]):today(); save() }
+    done(ok,{title:ok?'Nhớ rồi!':'Sẽ gặp lại từ này',html:ok&&c?'<p>Hẹn ôn lại sau '+[1,1,3,7,16,30][c.box]+' ngày.</p>':''}) }) }; },
+ write(ex,el,done){ let base='';
+  el.innerHTML='<p class="q">'+esc(ex.prompt)+'</p>'+(ex.en?'<div class="audio"><button class="btn ghost sm" id="hear">Nghe câu hỏi</button></div>':'')+
+   '<textarea class="field" id="txt" spellcheck="false" placeholder="'+(ex.mic?'Bấm micro để nói, hoặc gõ câu trả lời':'Viết bằng tiếng Anh')+'"></textarea>'+
+   '<div class="row">'+(ex.mic?'<button class="mic" id="mic" style="width:56px;height:56px" aria-label="Nói câu trả lời">'+ICON.mic+'</button>':'')+'<button class="btn" id="chk">'+(AI?'Chấm bài':'Xem đáp án mẫu')+'</button><span class="muted small" id="wait"></span></div>';
+  const ta=$('#txt',el); if(ex.en){ $('#hear',el).onclick=()=>say(ex.prompt); say(ex.prompt) }
+  if(ex.mic){ const mic=$('#mic',el); mic.onclick=()=>{ hush(); base=ta.value; const okk=micToggle((ev,t)=>{ if(ex.fin)return;
+    if(ev==='partial')ta.value=(base+' '+t).trim(); else if(ev==='final'){ base=(base+' '+t).trim(); ta.value=base }
+    else if(ev==='state')mic.classList.toggle('on',t==='listening'); else if(ev==='error'){ mic.classList.remove('on'); $('#wait',el).textContent='Chưa bật được micro, bạn gõ câu trả lời nhé.' } });
+   if(!okk)$('#wait',el).textContent='Micro chưa dùng được ở đây. Hãy nói to rồi gõ lại câu trả lời.'; } }
+  $('#chk',el).onclick=async()=>{ const ans=ta.value.trim(); if(!ans)return; hush(); $('#chk',el).disabled=true; ta.disabled=true; $('#wait',el).textContent=AI?'AI đang chấm…':'';
+   const r=await askJson('You are an encouraging English teacher for a Vietnamese learner at CEFR '+ex.level+'.\n'+ex.task+(ex.model?'\nA model answer: "'+ex.model+'" (other correct answers are fine).':'')+'\nLearner answer: """'+ans+'"""\nJudge it for level '+ex.level+'. Return ONLY JSON: {"score": integer 0-10, "corrected": "the learner answer rewritten in correct natural English", "notes": ["up to 3 short notes in Vietnamese on the most useful fixes"], "praise": "one short sentence in Vietnamese"}. If the answer is off-topic or not English, score 2 or less.');
+   $('#wait',el).textContent='';
+   if(r&&!r.error&&typeof r.score==='number'){ const ok=r.score>=6;
+    done(ok,{title:(ok?'Đạt ':'Cần sửa · ')+r.score+'/10',html:'<p>'+esc(r.praise||'')+'</p><p><b>Bản sửa:</b> '+esc(r.corrected||'')+'</p>'+(Array.isArray(r.notes)&&r.notes.length?'<ul>'+r.notes.slice(0,3).map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')}) }
+   else{ el.insertAdjacentHTML('beforeend','<div class="card"><p class="small muted">'+(r&&r.error==='rate_limited'?'AI đang bận, thử lại sau ít phút. ':AI?'AI chưa chấm được ở đây. ':'')+'Hãy tự so với gợi ý:</p><p><b>'+esc(ex.model||'Kiểm tra: đủ ý, đúng thì của động từ, có chủ ngữ và động từ trong mỗi câu.')+'</b></p><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-s="0">Mình còn sai</button><button class="btn sm" data-s="1">Mình viết ổn</button></div></div>');
+    $$('[data-s]',el).forEach(b=>b.onclick=()=>done(b.dataset.s==='1',{noRetry:true,title:b.dataset.s==='1'?'Tốt lắm!':'Ghi nhớ bản mẫu nhé'})) } }; }
+};
+function wirePassage(el,text){ const look=$('.look',el);
+  $$('.wd',el).forEach(sp=>sp.onclick=()=>{ const w=sp.textContent.replace(/[^A-Za-z'’-]/g,''); if(!w)return; say(w);
+   look.innerHTML='<b style="color:var(--ink)">'+esc(w)+'</b>'+(st.srs[w.toLowerCase()]?'<span>'+esc(st.srs[w.toLowerCase()].vi)+'</span>':(AI?'<button class="btn ghost sm">Tra nghĩa và lưu vào sổ từ</button>':''));
+   const b=$('button',look); if(b)b.onclick=async()=>{ b.disabled=true; b.textContent='Đang tra…';
+    const r=await askJson('Vietnamese meaning of the English word "'+w+'" as used in this text: """'+text+'""". Return ONLY JSON {"base":"dictionary form in lowercase","vi":"short Vietnamese meaning","ex":"one short simple English example sentence"}');
+    if(r&&r.vi){ const k=String(r.base||w).toLowerCase(); st.srs[k]={vi:String(r.vi),ex:String(r.ex||''),box:0,due:today()}; save(); look.innerHTML='<b style="color:var(--ink)">'+esc(k)+'</b><span>'+esc(r.vi)+'</span><span class="pill">Đã lưu</span>' }
+    else look.innerHTML='<b style="color:var(--ink)">'+esc(w)+'</b><span>Chưa tra được nghĩa ở đây.</span>' } }); }
+
+/* ============ views ============ */
+function stats(){ $('#stats').innerHTML='<span><b>'+streak()+'</b> ngày liền</span><span><b>'+st.xp+'</b> XP</span><span class="chip">'+st.level+'</span>' }
+const tracks='<i style="background:var(--l)"></i><i style="background:var(--s)"></i><i style="background:var(--r)"></i><i style="background:var(--w)"></i>';
+function remindCard(){ const t=today(), did=st.days[t]>0; let last=null; for(const k of Object.keys(st.days).sort())if(st.days[k]>0)last=k;
+  const gap=last?Math.round((new Date(t)-new Date(last))/864e5):null, s=streak();
+  const msg=did?'Hôm nay bạn đã học rồi. Hẹn gặp lại ngày mai.':gap===null?'Bạn chưa bắt đầu. Làm một chuyến nhanh 5 phút để mở chuỗi ngày học.':gap===1?'Hôm nay bạn chưa học. Làm một chuyến nhanh để giữ chuỗi '+s+' ngày.':'Bạn đã nghỉ '+gap+' ngày. Quay lại bằng một chuyến nhanh 5 phút nhé.';
+  return '<section class="card remind'+(did?'':' due')+'" style="display:grid;gap:10px"><p class="eyebrow">Nhắc học</p><p><b>'+msg+'</b></p>'+(did?'':'<div><button class="btn sm" data-act="quick">Học ngay 5 phút</button></div>')+
+   '<div class="row"><label for="rtime">Nhắc mình mỗi ngày lúc</label><input type="time" id="rtime" class="field" style="flex:none;width:auto;padding:6px 10px" value="'+esc(st.remind)+'"><button class="btn ghost sm" data-act="ics">Thêm lời nhắc vào Lịch</button></div>'+
+   '<p class="small muted" id="rnote">Lời nhắc do ứng dụng Lịch của điện thoại hoặc máy tính báo đúng giờ mỗi ngày, kể cả khi bạn không mở app.</p></section>'; }
+async function saveIcs(){ const tm=st.remind.replace(':',''), d=today().replace(/-/g,''), note=$('#rnote'), name='nhac-hoc-tieng-anh.ics', tell=t=>{ const e=$('#rnote'); if(e)e.textContent=t };
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Metro tieng Anh//VI','BEGIN:VEVENT','UID:metro-english-daily-reminder','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+tm+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:Học tiếng Anh 15 phút','DESCRIPTION:Mở Metro tiếng Anh và làm một chuyến nhanh để giữ chuỗi ngày học.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Đến giờ học tiếng Anh','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const manual='Bạn đặt giúp một báo thức lặp lại hằng ngày lúc '+st.remind+' trong app Đồng hồ hoặc Lời nhắc của điện thoại.';
+  if(AI){ const dl=await use('downloads'); if(!dl){ tell('Ở đây chưa tải được tệp lịch. '+manual); return }
+    try{ await dl.save({filename:name,data:ics}); tell('Đã tạo tệp '+name+'. Mở tệp đó để thêm lời nhắc hằng ngày lúc '+st.remind+' vào Lịch.') }catch(e){ tell('Chưa lưu được tệp lịch. '+manual) } return }
+  try{ const a=document.createElement('a'); a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    tell('Nếu điện thoại hỏi, chọn “Thêm vào Lịch”. Nếu không thấy gì hiện ra, mở trang này bằng Safari rồi bấm lại. '+manual.replace('Bạn đặt giúp','Hoặc đặt')) }catch(e){ tell(manual) } }
+function vHome(){ const u=nextUnit(), todayXp=st.days[today()]||0, goal=60, li=LV.indexOf(st.level), due=dueWords().length;
+  let wk=''; const mx=Math.max(goal,...Object.values(st.days)); for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const x=st.days[dstr(d)]||0;
+   wk+='<div class="'+(x?'on ':'')+(i===0?'today':'')+'"><span>'+(x||'')+'</span><i style="height:'+Math.round(x/mx*60)+'px"></i>'+['CN','T2','T3','T4','T5','T6','T7'][d.getDay()]+'</div>' }
+  return '<section class="card hero"><div><p class="eyebrow">Ga '+st.level+' · '+LEVELS[st.level].name+'</p><h1>Chuyến hôm nay: '+esc(u.vi)+'</h1></div>'+
+   '<div class="linemap"><div class="tracks">'+tracks+'</div><div class="stops">'+LV.map((l,i)=>'<button class="stop '+(i<li?'past':i===li?'here':'')+'" data-go="lo-trinh"><span></span>'+l+'</button>').join('')+'</div></div>'+
+   '<div class="goal"><div class="row small" style="justify-content:space-between"><span>Mục tiêu hôm nay</span><b style="font-variant-numeric:tabular-nums">'+todayXp+' / '+goal+' XP</b></div><div class="bar"><i style="width:'+Math.min(100,todayXp/goal*100)+'%"></i></div></div>'+
+   '<div class="row"><button class="btn" data-act="quick">Lên tàu · 8 câu, khoảng 5 phút</button><button class="btn ghost" data-act="unit" data-id="'+esc(u.id)+'">Học trọn bài “'+esc(u.title)+'”</button></div>'+
+   (st.placed?'':'<p class="small muted">Chưa biết mình ở ga nào? <button class="btn ghost sm" data-act="place">Làm bài xếp lớp 10 câu</button></p>')+'</section>'+
+   remindCard()+(!AI&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'<section class="card"><p class="eyebrow">Cài lên điện thoại</p><p class="small" style="margin-top:6px"><b>iPhone:</b> mở trang này bằng Safari, bấm nút Chia sẻ (ô vuông có mũi tên lên), chọn “Thêm vào Màn hình chính”. <b>Android:</b> mở bằng Chrome, bấm menu ba chấm, chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”.</p></section>':'')+'<section class="lines">'+['l','s','r','w'].map(k=>'<div class="card line" style="--c:var(--'+k+')"><h3>'+SK[k]+'</h3><p class="small">'+SKDESC[k]+'</p><p class="xp">'+(st.skill[k]||0)+' XP</p><div><button class="btn ghost sm" data-act="skill" data-id="'+k+'">Luyện tuyến '+SK[k]+'</button></div></div>').join('')+'</section>'+
+   '<section class="two"><div class="card"><p class="eyebrow">7 ngày qua</p><div class="week">'+wk+'</div></div>'+
+   '<div class="card" style="display:grid;gap:10px;align-content:start"><p class="eyebrow">Sổ từ</p><p><b style="font-family:var(--display);font-size:30px">'+due+'</b> thẻ đến hạn ôn, trên tổng '+Object.keys(st.srs).length+' từ.</p><div class="row"><button class="btn sm" data-act="review" '+(due?'':'disabled')+'>Ôn thẻ</button>'+(AI?'<button class="btn ghost sm" data-go="ban-ai">Trò chuyện với AI</button>':'<button class="btn ghost sm" data-act="match" '+(Object.keys(st.srs).length>=5?'':'disabled')+'>Chơi ghép cặp</button>')+'</div></div></section>'; }
+const SKL={grammar:'Ngữ pháp',listening:'Nghe',reading:'Đọc',speaking:'Nói',writing:'Viết',vocab:'Từ vựng',pronunciation:'Phát âm'};
+function stageExtra(l,i){ const u=UNITS.find(x=>x.id===STAGE_UNIT[l][i]), links=LINKS[l+'-'+(i+1)]||[]; let h='';
+  if(u)h+='<div class="row" style="margin-top:4px"><button class="btn sm" data-act="unit" data-id="'+u.id+'">'+(st.done[u.id]!=null?'Học lại':'Học bài')+' “'+esc(u.title)+'”</button>'+(st.done[u.id]!=null?'<span class="pill">'+st.done[u.id]+'%</span>':'')+'</div>';
+  if(AI)h+='<div><button class="btn ghost sm" data-act="gen" data-id="'+l+'-'+i+'">Thêm bài luyện mới cho chặng này (AI soạn)</button></div>';
+  if(links.length)h+='<span><i>Bài học trên các trang uy tín</i><ul class="ext">'+links.map(k=>'<li><a href="'+esc(k.url)+'" target="_blank" rel="noopener">'+esc(k.title)+'</a> <small>'+esc(SKL[k.skill]||'')+' · '+esc(k.source)+'</small></li>').join('')+'</ul></span>';
+  return h; }
+function vRoad(){ return '<section class="card"><p class="eyebrow">Lộ trình theo khung CEFR</p><h1 style="font-size:32px;margin:4px 0 8px">Năm ga, bốn tuyến</h1><p class="small muted" style="max-width:65ch">Mỗi ga là một trình độ. Số giờ là tổng giờ học có hướng dẫn tính từ con số 0 theo ước tính của Cambridge, chỉ để tham khảo. Mỗi ngày nên có cả đầu vào (nghe, đọc) lẫn đầu ra (nói, viết), cộng vài phút ôn từ ngắt quãng.</p></section>'+
+  '<section class="card" style="display:grid;gap:12px"><p class="eyebrow">Lịch học mỗi ngày</p><div class="row"><label for="mins"><b>Mỗi ngày bạn học được</b></label><select id="mins" class="field" style="flex:none;padding:6px 10px">'+[15,30,45,60,90,120].map(m=>'<option value="'+m+'"'+(m===(st.mins||30)?' selected':'')+'>'+m+' phút</option>').join('')+'</select></div>'+
+  '<ol class="dayplan">'+dayPlan(st.mins||30).map(([m,t])=>'<li><b>'+m+' phút</b><span>'+t+'</span></li>').join('')+'</ol><p class="small muted">Học đều mỗi ngày một ít hiệu quả hơn dồn vào cuối tuần. Thời gian ước tính ở từng ga bên dưới sẽ đổi theo lựa chọn này.</p></section>'+
+  '<section class="road"><div class="rails">'+tracks+'</div>'+LV.map(l=>{ const L=LEVELS[l], cur=l===st.level;
+   return '<div class="station '+(cur?'cur':'')+'"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>'+l+' · '+L.name+'</h2><p class="hrs">Khoảng '+L.hours+' giờ tính từ đầu · '+eta(l)+'</p></div>'+(cur?'<span class="pill">Bạn đang ở đây</span>':'<button class="btn ghost sm" data-act="level" data-id="'+l+'">Chọn ga này</button>')+'</div>'+
+    '<ul class="cando">'+['l','s','r','w'].map(k=>'<li style="--c:var(--'+k+')"><b>'+SK[k]+'</b> '+L.can[k]+'</li>').join('')+'</ul><p class="small"><b>Trọng tâm:</b> '+L.focus+'</p>'+
+    '<details class="plan"'+(cur?' open':'')+'><summary>Lộ trình chi tiết: 4 chặng · vốn từ cần có khoảng '+PLAN[l].vocab+'</summary><ol class="phases">'+PLAN[l].phases.map((p,i)=>'<li><b>Chặng '+(i+1)+' · '+p[0]+'</b><span><i>Chủ đề</i>'+p[1]+'</span><span><i>Ngữ pháp</i>'+p[2]+'</span><span><i>Luyện tập</i>'+p[3]+'</span>'+stageExtra(l,i)+'</li>').join('')+'</ol>'+
+    '<p class="eyebrow" style="margin-top:14px">Tự kiểm tra trước khi lên ga kế · <span id="ckn-'+l+'">'+PLAN[l].check.filter((c,i)=>st.checks[l+'-'+i]).length+'</span>/'+PLAN[l].check.length+'</p><div class="checks">'+PLAN[l].check.map((c,i)=>'<label><input type="checkbox" id="ck-'+l+'-'+i+'" data-ck="'+l+'-'+i+'"'+(st.checks[l+'-'+i]?' checked':'')+'><span>'+c+'</span></label>').join('')+'</div></details>'+
+    '<div class="units" style="margin-top:12px">'+st.custom.filter(u=>u.level===l).map(u=>'<div class="unit"><div class="t"><b>'+esc(u.title)+'</b><span class="small muted">'+esc(u.vi)+(u.ai?' · bài do AI soạn':'')+'</span></div>'+(st.done[u.id]!=null?'<span class="pill">'+st.done[u.id]+'%</span>':'')+'<button class="btn sm" data-act="unit" data-id="'+esc(u.id)+'">'+(st.done[u.id]!=null?'Học lại':'Bắt đầu')+'</button></div>').join('')+'</div></div></div>' }).join('')+'</section>'+
+  '<section class="card"><div class="row"><button class="btn ghost sm" data-act="place">Làm lại bài xếp lớp</button>'+(AI?'<button class="btn ghost sm" data-go="ban-ai">Nhờ AI soạn bài theo chủ đề</button>':'')+'</div>'+
+  '<p class="src" style="margin-top:12px">Bài học ngoài app thuộc British Council LearnEnglish và VOA Learning English, mở ở trang gốc của họ. Nguồn tham khảo: <a href="https://support.cambridgeenglish.org/hc/en-gb/articles/202838506-Guided-learning-hours">Cambridge English, Guided learning hours</a> · <a href="https://www.cambridgeenglish.org/vn/exams-and-tests/cefr/">Cambridge English, khung CEFR</a> · <a href="https://learningcenter.unc.edu/learning-a-second-language/">UNC Learning Center, Learning languages</a></p></section>'; }
+function vWords(){ const all=Object.entries(st.srs), due=dueWords().length;
+  return '<section class="card" style="display:grid;gap:12px"><p class="eyebrow">Sổ từ · ôn ngắt quãng</p><h1 style="font-size:32px">'+due+' thẻ đến hạn hôm nay</h1><p class="small muted" style="max-width:65ch">Từ nhớ được sẽ lùi xa dần: 1, 3, 7, 16 rồi 30 ngày. Từ quên sẽ quay lại ngay. Số chấm tím cho biết từ đã bền đến đâu.</p><div class="row"><button class="btn" data-act="review" '+(due?'':'disabled')+'>Ôn thẻ đến hạn</button><button class="btn ghost" data-act="match" '+(all.length>=5?'':'disabled')+'>Chơi ghép cặp</button></div></section>'+
+   (all.length?'<section class="words">'+all.sort((a,b)=>a[1].box-b[1].box).map(([en,v])=>'<button class="word" data-say="'+esc(en)+'"><b>'+esc(en)+'</b><span>'+esc(v.vi)+'</span><span class="dots">'+[1,2,3,4,5].map(i=>'<i class="'+(v.box>=i?'f':'')+'"></i>').join('')+'</span></button>').join('')+'</section>'
+    :'<section class="card"><p>Sổ từ còn trống. Học bài đầu tiên, từ mới sẽ tự vào đây. Khi đọc đoạn văn, bạn chạm vào từ lạ để lưu thêm.</p><div style="margin-top:10px"><button class="btn sm" data-act="quick">Học bài đầu tiên</button></div></section>'); }
+let chat={sc:null,msgs:[],busy:false};
+function vAi(){ return '<section class="card" style="display:grid;gap:12px"><p class="eyebrow">Nhập vai · luyện nói và phản xạ</p><h1 style="font-size:32px">Chọn một tình huống</h1><div class="scen">'+SCEN.map(s=>'<button class="btn '+(chat.sc&&chat.sc.id===s.id?'':'ghost')+' sm" data-act="scen" data-id="'+s.id+'">'+s.vi+'</button>').join('')+'</div>'+
+   (chat.sc?'<div class="chat" id="chat">'+chat.msgs.map(m=>'<div class="msg '+(m.me?'me':'')+'">'+esc(m.text)+(m.fix?'<span class="fix">'+esc(m.fix)+'</span>':'')+'</div>').join('')+(chat.busy?'<div class="msg muted">…</div>':'')+'</div>'+
+    '<form class="inp" id="chatf"><button type="button" class="mic" id="cmic" style="width:46px;height:46px;flex:none" aria-label="Nói">'+ICON.mic+'</button><input id="chatin" autocomplete="off" placeholder="Nói hoặc gõ câu trả lời bằng tiếng Anh"><button class="btn" '+(chat.busy?'disabled':'')+'>Gửi</button></form><p class="small muted" id="chatnote">AI đóng vai ở trình độ '+st.level+', đọc to câu trả lời và sửa lỗi cho bạn sau mỗi lượt. Mỗi lượt +5 XP tuyến Nói.</p>'
+    :'<p class="muted small">AI sẽ đóng vai, nói trước một câu, bạn đáp lại bằng micro hoặc bàn phím.</p>')+'</section>'+
+   '<section class="card" style="display:grid;gap:12px"><p class="eyebrow">Bài học theo ý bạn</p><h2 style="font-size:24px">Nhờ AI soạn bài mới cho ga '+st.level+'</h2><form class="inp" id="genf"><input id="gentopic" autocomplete="off" maxlength="60" placeholder="Chủ đề, ví dụ: du lịch Nhật Bản, bóng đá, họp online"><button class="btn" id="genb">Soạn bài</button></form><p class="small muted" id="gennote">Bài mới có đủ từ vựng, nghe, nói, đọc, viết và được lưu vào Lộ trình.</p></section>'; }
+function wireAi(){ const box=$('#chat'); if(box)box.scrollTop=box.scrollHeight;
+  const f=$('#chatf'); if(f){ const inp=$('#chatin'); let base='';
+   $('#cmic').onclick=()=>{ hush(); base=inp.value; const ok=micToggle((ev,t)=>{ const i=$('#chatin'), m=$('#cmic'); if(!i)return;
+     if(ev==='partial')i.value=(base+' '+t).trim(); else if(ev==='final'){ base=(base+' '+t).trim(); i.value=base } else if(ev==='state')m.classList.toggle('on',t==='listening'); else if(ev==='error')$('#chatnote').textContent='Chưa bật được micro, bạn gõ câu trả lời nhé.' });
+    if(!ok)$('#chatnote').textContent='Micro chưa dùng được trong cửa sổ này, bạn gõ câu trả lời nhé.' };
+   f.onsubmit=async e=>{ e.preventDefault(); const text=inp.value.trim(); if(!text||chat.busy)return; hush(); chat.msgs.push({me:true,text}); chat.busy=true; render();
+    const log=chat.msgs.map(m=>(m.me?'Learner: ':'You: ')+m.text).join('\n');
+    const r=await askJson('Role-play for English speaking practice. You are '+chat.sc.role+'. The learner is Vietnamese, CEFR '+st.level+'; use vocabulary and grammar of that level. Conversation so far:\n'+log+'\nReply in character in 1-2 short sentences and keep the conversation going with a question. Then check the learner\'s LAST message. Return ONLY JSON {"reply":"your in-character English reply","fix":"in Vietnamese: if the last learner message had a mistake or sounded unnatural, give the better English version and a very short reason; if it was fine, a short compliment"}');
+    chat.busy=false;
+    if(r&&r.reply){ chat.msgs.push({text:String(r.reply),fix:String(r.fix||'')}); addXp('s',5); render(); say(String(r.reply)) }
+    else{ chat.msgs.push({text:'(AI chưa trả lời được ở đây. Bạn thử lại sau, hoặc luyện tuyến Nói ở trang Hôm nay.)'}); render() } }; }
+  const g=$('#genf'); if(g)g.onsubmit=e=>{ e.preventDefault(); const topic=$('#gentopic').value.trim(); if(topic)genUnit(topic,$('#genb'),$('#gennote')) }; }
+async function genUnit(topic,b,note,lv){ lv=lv||st.level; const tell=t=>{ if(note)note.textContent=t; else b.textContent=t }; b.disabled=true; tell('AI đang soạn bài, khoảng nửa phút…');
+   const len={A1:50,A2:70,B1:90,B2:110,C1:120}[lv];
+   const r=await askJson('Create one English lesson unit for a Vietnamese learner at CEFR '+lv+' on the topic "'+topic+'". Vocabulary and grammar must fit '+lv+'. Return ONLY JSON with exactly this shape: {"title":"English title, max 4 words","vi":"Vietnamese title","words":[["english word or phrase","Vietnamese meaning","short example sentence"]] (exactly 8),"sents":[["English sentence of 5-14 words","Vietnamese translation"]] (exactly 5),"dialog":{"lines":[["A","text"],["B","text"]] (4 to 6 lines, speakers A and B),"qs":[{"q":"question in English","opts":["3 options"],"a":"the correct option copied exactly","why":"short Vietnamese explanation"}] (exactly 2)},"read":{"title":"...","text":"one paragraph of about '+len+' words","qs":[same question shape] (exactly 3)},"grammar":[{"q":"sentence with ___ gap","opts":["3 options"],"a":"correct option copied exactly","why":"short Vietnamese explanation"}] (exactly 3),"write":{"vi":"a Vietnamese sentence to translate","en":"model English translation","free":"a writing prompt in Vietnamese"},"speak":"an English question to answer aloud"}');
+   const okQ=q=>q&&typeof q.q==='string'&&Array.isArray(q.opts)&&q.opts.includes(q.a);
+   const ok=r&&!r.error&&Array.isArray(r.words)&&r.words.length>=5&&r.words.every(w=>Array.isArray(w)&&w.length>=2)&&Array.isArray(r.sents)&&r.sents.length>=5&&r.sents.every(s=>Array.isArray(s)&&s.length>=2)&&r.dialog&&Array.isArray(r.dialog.lines)&&r.dialog.lines.every(l=>Array.isArray(l)&&l.length>=2)&&Array.isArray(r.dialog.qs)&&r.dialog.qs.every(okQ)&&r.read&&typeof r.read.text==='string'&&Array.isArray(r.read.qs)&&r.read.qs.every(okQ)&&Array.isArray(r.grammar)&&r.grammar.length>=2&&r.grammar.every(okQ)&&r.write&&r.write.vi&&r.write.free&&typeof r.speak==='string';
+   if(!ok){ b.disabled=false; tell(r&&r.error==='rate_limited'?'AI đang bận, thử lại sau ít phút':r?'Bài chưa đạt chuẩn, bấm để soạn lại':'AI chưa dùng được ở đây'); return }
+   r.id='ai-'+Date.now(); r.level=lv; r.ai=true; r.title=String(r.title||topic); r.vi=String(r.vi||topic); st.custom=st.custom.concat([r]).slice(-20); save(); startUnit(r.id); }
+
+const VIEWS={'hom-nay':vHome,'lo-trinh':vRoad,'so-tu':vWords,'ban-ai':vAi};
+function route(){ const h=location.hash.slice(1); return VIEWS[h]&&(AI||h!=='ban-ai')?h:'hom-nay' }
+function render(){ const r=route(); stats(); $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const an=$('#nav a[href="#ban-ai"]'); if(an)an.hidden=!AI; $('#view').innerHTML=VIEWS[r](); if(r==='ban-ai')wireAi(); }
+addEventListener('hashchange',()=>{ hush(); render(); scrollTo(0,0) });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act],[data-go],[data-say]'); if(!b||S)return;
+  if(b.dataset.say){ say(b.dataset.say); return }
+  if(b.dataset.go){ location.hash=b.dataset.go; return }
+  const id=b.dataset.id; switch(b.dataset.act){
+   case 'quick':startQuick();break; case 'unit':startUnit(id);break; case 'skill':startSkill(id);break;
+   case 'review':startReview();break; case 'match':startMatch();break; case 'place':startPlacement();break;
+   case 'gen':{ const [gl,gi]=id.split('-'), p=PLAN[gl].phases[+gi]; genUnit(p[1]+'. Grammar focus: '+p[2],b,null,gl); break }
+   case 'ics':saveIcs();break;
+   case 'level':st.level=id;st.placed=true;save();render();break;
+   case 'scen':hush();chat={sc:SCEN.find(s=>s.id===id),msgs:[],busy:false};chat.msgs.push({text:chat.sc.open});render();say(chat.sc.open);break; } });
+
+document.addEventListener('change',e=>{ const t=e.target;
+  if(t.id==='rtime'){ if(/^\d\d:\d\d$/.test(t.value)){ st.remind=t.value; save() } }
+  else if(t.id==='mins'){ st.mins=+t.value||30; save(); const y=scrollY; render(); scrollTo(0,y); const m=$('#mins'); if(m)m.focus() }
+  else if(t.dataset&&t.dataset.ck){ if(t.checked)st.checks[t.dataset.ck]=1; else delete st.checks[t.dataset.ck]; save(); const l=t.dataset.ck.split('-')[0], n=$('#ckn-'+l); if(n)n.textContent=PLAN[l].check.filter((c,i)=>st.checks[l+'-'+i]).length } });
+
+/* ============ boot ============ */
+function start(d){ adopt(loadLocal()); if(d&&typeof d.xp==='number'&&d.xp>=st.xp)adopt(d); render(); initDb(); }
+const hot=window.claude&&window.claude.hot;
+try{ hot&&hot.snapshot&&hot.snapshot(()=>st) }catch(e){}
+if(hot&&hot.ready){ let started=false; const go=d=>{ if(!started){ started=true; start(d||{}) } }; try{ hot.ready(go) }catch(e){ go({}) } setTimeout(()=>go({}),1500) } else start({});
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
